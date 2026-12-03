@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 from time import perf_counter
 
 from openai import APIConnectionError, APIError, APITimeoutError, OpenAI
@@ -10,7 +11,7 @@ from schemas import ObservationExtract
 logger = logging.getLogger("uvicorn.error")
 
 SYSTEM_PROMPT = """Извлеки одно наблюдение из заметки об осмотре помещения.
-Верни JSON ровно с шестью полями:
+Верни только JSON, без Markdown и пояснений, ровно с шестью полями:
 - category: lighting — освещение; furniture — мебель; finishing — отделка поверхностей;
   other — всё остальное или неоднозначная тема.
 - summary: непустое краткое содержание по-русски.
@@ -46,17 +47,18 @@ def extract_observation(message: str) -> ObservationExtract:
             timeout=float(os.getenv("LM_STUDIO_TIMEOUT", "120")),
             max_retries=0,
         ) as client:
-            completion = client.chat.completions.create(
+            response = client.responses.create(
                 model=os.environ["LM_STUDIO_MODEL"],
-                messages=[
+                input=[
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": message},
                 ],
                 temperature=0,
-                max_tokens=512,
-                response_format={
-                    "type": "json_schema",
-                    "json_schema": {
+                max_output_tokens=512,
+                store=False,
+                text={
+                    "format": {
+                        "type": "json_schema",
                         "name": "observation",
                         "strict": True,
                         "schema": ObservationExtract.model_json_schema(),
@@ -71,18 +73,26 @@ def extract_observation(message: str) -> ObservationExtract:
         raise ModelFailure(502, "model_request_failed", "Сервер модели отклонил запрос или вернул ошибку.") from exc
 
     elapsed = perf_counter() - started
-    if completion.usage:
-        usage = completion.usage
+    if response.usage:
+        usage = response.usage
         logger.info(
             "LLM prompt=%d completion=%d total=%d elapsed=%.3f tokens_per_second=%.2f",
-            usage.prompt_tokens, usage.completion_tokens, usage.total_tokens,
-            elapsed, usage.completion_tokens / elapsed,
+            usage.input_tokens, usage.output_tokens, usage.total_tokens,
+            elapsed, usage.output_tokens / elapsed,
         )
     else:
         logger.info("LLM elapsed=%.3f usage unavailable", elapsed)
 
+    if response.status != "completed":
+        raise ModelFailure(502, "invalid_model_response", "Модель не завершила ответ.")
+
+    content = response.output_text.strip()
+    # LM Studio can wrap the entire JSON response in a Markdown code fence.
+    fenced = re.fullmatch(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```", content, re.DOTALL | re.IGNORECASE)
+    if fenced:
+        content = fenced.group(1)
+
     try:
-        content = completion.choices[0].message.content if completion.choices else None
         return ObservationExtract.model_validate_json(content)
     except ValidationError as exc:
         raise ModelFailure(502, "invalid_model_response", "Ответ модели не прошёл проверку схемы.") from exc
