@@ -1,5 +1,3 @@
-import json
-
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
 from pydantic import ValidationError
 
@@ -71,63 +69,48 @@ class LLMInvalidResponse(LLMError):
     code = "llm_invalid_response"
 
 
-def call_model(message: str) -> str:
-    """Отправляет сообщение модели и возвращает её сырой текстовый ответ."""
+
+def call_model(message: str) -> Extraction:
+    """Отправляет запрос модели и возвращает проверенный объект Extraction."""
     try:
-        response = client.chat.completions.create(
+        response = client.responses.parse(
             model=LLM_MODEL,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": message},
-            ],
+            instructions=SYSTEM_PROMPT,
+            input=message,
             temperature=0,
-            max_tokens=512,
-            response_format={
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "observation",
-                    "strict": True,
-                    "schema": Extraction.model_json_schema(),
-                },
-            },
+            max_output_tokens=512,
+            text_format=Extraction,
         )
-    except APITimeoutError as e:  # проверяем раньше APIConnectionError: это его подкласс
-        raise LLMTimeout("Модель не ответила за отведённое время") from e
+
+        result = response.output_parsed
+
+        if result is None:
+            raise LLMInvalidResponse(
+                "Модель не вернула корректный ответ"
+            )
+
+        return result
+
+    except APITimeoutError as e:
+        raise LLMTimeout(
+            "Модель не ответила за отведённое время"
+        ) from e
+
     except APIConnectionError as e:
-        raise LLMUnavailable("Сервер модели недоступен") from e
+        raise LLMUnavailable(
+            "Сервер модели недоступен"
+        ) from e
+
     except APIStatusError as e:
-        raise LLMUnavailable(f"Сервер модели вернул ошибку {e.status_code}") from e
+        raise LLMUnavailable(
+            f"Сервер модели вернул ошибку {e.status_code}"
+        ) from e
 
-    content = response.choices[0].message.content
-    if not content:
-        raise LLMInvalidResponse("Модель вернула пустой ответ")
-    return content
-
-
-def parse_extraction(raw: str) -> Extraction:
-    """Разбирает JSON из ответа модели и проверяет его по схеме."""
-    text = raw.strip()
-    # Некоторые модели оборачивают JSON в ```json ... ``` - снимаем эту обёртку
-    if text.startswith("```"):
-        text = text.strip("`")
-        if text.lower().startswith("json"):
-            text = text[4:]
-        text = text.strip()
-
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as e:
-        raise LLMInvalidResponse("Ответ модели не является корректным JSON") from e
-
-    if not isinstance(data, dict):
-        raise LLMInvalidResponse("Ответ модели должен быть JSON-объектом")
-
-    try:
-        return Extraction.model_validate(data)
     except ValidationError as e:
-        problems = "; ".join(f"{'.'.join(map(str, err['loc'])) or 'объект'}: {err['msg']}" for err in e.errors())
-        raise LLMInvalidResponse(f"Ответ модели не соответствует схеме: {problems}") from e
+        raise LLMInvalidResponse(
+            f"Ответ модели не соответствует схеме: {e}"
+        ) from e
 
 
 def extract(message: str) -> Extraction:
-    return parse_extraction(call_model(message))
+    return call_model(message)
