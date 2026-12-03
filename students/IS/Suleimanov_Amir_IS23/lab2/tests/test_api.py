@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from openai import OpenAI
 
 from app.ai.llm import extract_observation
-from app.main import app
+from main import app
 
 REQUEST = {"message": "В RM-101 погас светильник."}
 

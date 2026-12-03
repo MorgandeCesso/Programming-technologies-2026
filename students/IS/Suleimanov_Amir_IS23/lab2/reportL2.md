@@ -28,7 +28,7 @@ Copy-Item .env.example .env
 ```powershell
 docker compose up -d --wait
 .\venv\Scripts\python.exe seed.py
-.\venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 Swagger доступен по адресу `http://127.0.0.1:8000/docs`. Adminer доступен по адресу `http://127.0.0.1:8080`. Для входа в Adminer выбрать PostgreSQL, сервер `db`, базу `inspections` и учётные данные из `docker-compose.yml`.
@@ -77,10 +77,10 @@ app/
 ├── db/connection.py           # подключение к PostgreSQL
 ├── db/repository.py           # SQL-запросы
 ├── services/observations.py   # сценарии работы с наблюдениями
-├── main.py                    # сборка FastAPI и обработчики ошибок
 └── schemas.py                 # схемы Pydantic
 tests/
 └── test_api.py
+main.py                        # сборка FastAPI и обработчики ошибок
 ```
 
 
@@ -92,7 +92,7 @@ API разделён на три уровня. При нумерации от б
 | 2 | `app/services/observations.py` | Вызывает извлечение из `app/ai/llm.py`, определяет статус сопоставления и координирует сохранение |
 | 3 | `app/api/controller.py` | Объявляет маршруты FastAPI, принимает параметры и передаёт их сервису |
 
-`app/main.py` подключает маршруты и преобразует ошибки в HTTP-ответы. Разделение проверено сравнением схем OpenAPI до и после изменений. Контрольный запрос прошёл через все уровни с реальной LM Studio и временными таблицами PostgreSQL. Отдельно проверены три состояния сопоставления и чтение записей.
+Корневой `main.py` подключает маршруты и преобразует ошибки в HTTP-ответы. Разделение проверено сравнением схем OpenAPI до и после изменений. Контрольный запрос прошёл через все уровни с реальной LM Studio и временными таблицами PostgreSQL. Отдельно проверены три состояния сопоставления и чтение записей.
 
 
 | Метод | Путь | Результат |
