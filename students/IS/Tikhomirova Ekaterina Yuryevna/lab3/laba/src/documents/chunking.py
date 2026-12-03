@@ -3,7 +3,7 @@ from functools import lru_cache
 
 from transformers import AutoTokenizer
 
-from app.logic.documents import ParsedDocument
+from src.documents.documents import ParsedDocument
 
 
 TOKENIZER_NAME = "BAAI/bge-m3"

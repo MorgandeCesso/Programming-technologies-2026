@@ -1,8 +1,8 @@
 import json
 
-from app.clients.embeddings import embed_texts
-from app.config import TEMP_DIR
-from app.db.vector_store import replace_index
+from src.clients.embeddings import embed_texts
+from src.config import TEMP_DIR
+from src.db.vector_store import replace_index
 
 
 def main():

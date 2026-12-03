@@ -1,6 +1,6 @@
 import sys
 
-from app.logic.retrieval import search
+from src.retrieval.retrieval import search
 
 
 def main():

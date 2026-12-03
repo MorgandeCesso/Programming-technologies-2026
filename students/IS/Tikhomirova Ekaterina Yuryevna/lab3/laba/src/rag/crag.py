@@ -1,6 +1,6 @@
-from app.clients.llm import generate_text
-from app.logic.grading import grade_fragment
-from app.logic.retrieval import search
+from src.clients.llm import generate_text
+from src.rag.grading import grade_fragment
+from src.retrieval.retrieval import search
 
 
 CRAG_PROMPT = """
@@ -42,13 +42,21 @@ def ask_crag(message: str, limit: int = 3) -> dict:
 
         try:
             assessment = grade_fragment(message, hit["text"])
-        except ValueError:
+
+        except ValueError as error:
+            print(f"\nошибка оценки: {hit['source']}")
+            print(f"причина: {error}")
+
+            if error.__cause__ is not None:
+                print(f"подробности: {error.__cause__}")
+
             source.update({
                 "grade": "invalid",
                 "reason": "ответ оценщика не прошел проверку",
                 "evidence": None,
                 "used": False,
             })
+
         else:
             source.update({
                 **assessment.model_dump(),

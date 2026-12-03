@@ -1,6 +1,6 @@
 from openai import APIConnectionError, APIStatusError, APITimeoutError
 
-from app.clients.llm import generate_text
+from src.clients.llm import generate_text
 
 
 def main():

@@ -1,5 +1,5 @@
-from app.logic.crag import ask_crag
-from app.logic.rag import ask_rag
+from src.rag.crag import ask_crag
+from src.rag.rag import ask_rag
 
 
 def ask(

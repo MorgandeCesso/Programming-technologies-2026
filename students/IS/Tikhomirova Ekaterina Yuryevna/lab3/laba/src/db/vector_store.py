@@ -3,7 +3,7 @@ from threading import RLock
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
-from app.config import COLLECTION, EMBEDDING_MODEL, QDRANT_DIR
+from src.config import COLLECTION, EMBEDDING_MODEL, QDRANT_DIR
 
 
 DB_LOCK = RLock()

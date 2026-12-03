@@ -1,5 +1,5 @@
-from app.clients.embeddings import embed_texts
-from app.db.vector_store import search_vectors
+from src.clients.embeddings import embed_texts
+from src.db.vector_store import search_vectors
 
 
 def search(query: str, limit: int = 3) -> list[dict]:

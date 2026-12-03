@@ -2,8 +2,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from app.logic.chunking import make_chunks
-from app.logic.documents import read_document
+from src.documents.chunking import make_chunks
+from src.documents.documents import read_document
 
 
 ROOT = Path(__file__).resolve().parents[1]

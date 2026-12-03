@@ -4,8 +4,8 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from openai import APIConnectionError, APIStatusError, APITimeoutError
 
-from app.logic.assistant import ask
-from app.schemas import AskRequest, AskResponse
+from src.services.assistant import ask
+from src.api.schemas import AskRequest, AskResponse
 
 
 logger = logging.getLogger(__name__)

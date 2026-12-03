@@ -2,9 +2,9 @@ from typing import TypeVar
 
 import httpx
 from openai import OpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
-from app.config import (
+from src.config import (
     LLM_MODEL,
     LLM_TIMEOUT,
     LM_API_KEY,
@@ -64,40 +64,30 @@ def generate_structured(
             max_retries=0,
             http_client=http_client,
         ) as client:
-            response = client.chat.completions.create(
-                model=LLM_MODEL,
-                messages=[
-                    {"role": "system", "content": instructions},
-                    {"role": "user", "content": prompt},
-                ],
-                temperature=0,
-                max_tokens=512,
-                response_format={
-                    "type": "json_schema",
-                    "json_schema": {
-                        "name": schema.__name__,
-                        "strict": True,
-                        "schema": schema.model_json_schema(),
-                    },
-                },
-            )
+            try:
+                response = client.responses.parse(
+                    model=LLM_MODEL,
+                    instructions=instructions,
+                    input=prompt,
+                    text_format=schema,
+                    temperature=0,
+                    max_output_tokens=512,
+                )
+            except ValidationError as error:
+                raise ValueError(
+                    "ответ модели не соответствует заданной схеме"
+                ) from error
 
-    if not response.choices:
-        raise ValueError("модель не вернула результат")
-
-    choice = response.choices[0]
-
-    if choice.finish_reason != "stop":
+    if response.status != "completed":
         raise ValueError(
-            f"генерация не завершена: {choice.finish_reason}"
+            f"генерация не завершена, статус: {response.status}"
         )
 
-    if choice.message.refusal:
-        raise ValueError("модель отказалась выполнять оценку")
+    result = response.output_parsed
 
-    content = choice.message.content
+    if result is None:
+        raise ValueError(
+            "модель не вернула структурированный ответ"
+        )
 
-    if not content or not content.strip():
-        raise ValueError("модель вернула пустой ответ")
-
-    return schema.model_validate_json(content)
+    return result

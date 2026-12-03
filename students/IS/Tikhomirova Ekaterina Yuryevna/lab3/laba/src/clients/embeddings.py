@@ -2,7 +2,7 @@ import math
 
 import httpx
 
-from app.config import (
+from src.config import (
     EMBEDDING_MODEL,
     LLM_TIMEOUT,
     LM_API_KEY,

@@ -3,7 +3,7 @@ import sys
 import httpx
 from openai import APIConnectionError, APIStatusError, APITimeoutError
 
-from app.logic.crag import ask_crag
+from src.rag.crag import ask_crag
 
 
 def main():

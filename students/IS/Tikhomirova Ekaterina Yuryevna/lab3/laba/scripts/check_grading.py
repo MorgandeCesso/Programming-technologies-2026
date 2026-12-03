@@ -3,8 +3,8 @@ import sys
 import httpx
 from openai import APIConnectionError, APIStatusError, APITimeoutError
 
-from app.logic.grading import grade_fragment
-from app.logic.retrieval import search
+from src.rag.grading import grade_fragment
+from src.retrieval.retrieval import search
 
 
 def main():
