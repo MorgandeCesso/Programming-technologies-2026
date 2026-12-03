@@ -6,8 +6,8 @@ import httpx2 as httpx
 from fastapi.testclient import TestClient
 from openai import OpenAI
 
-from llm import extract_observation
-from main import app
+from app.ai.llm import extract_observation
+from app.main import app
 
 REQUEST = {"message": "В RM-101 погас светильник."}
 
@@ -36,8 +36,9 @@ class ResponsesExtraction(unittest.TestCase):
             body = json.loads(request.content)
             self.assertEqual(body["input"][-1], {"role": "user", "content": REQUEST["message"]})
             self.assertEqual(body["text"]["format"]["type"], "json_schema")
+            self.assertEqual(body["text"]["format"]["name"], "ObservationExtract")
             self.assertFalse(body["store"])
-            return model_response(f"```json\n{content}\n```")
+            return model_response(content)
 
         content = json.dumps({
             "category": "lighting", "summary": "Погас светильник",
@@ -47,7 +48,7 @@ class ResponsesExtraction(unittest.TestCase):
 
         sdk = OpenAI(base_url="http://model.test/v1", api_key="test", max_retries=0,
                      http_client=httpx.Client(transport=httpx.MockTransport(respond)))
-        with patch("llm.OpenAI", return_value=sdk), self.assertLogs("uvicorn.error") as logs:
+        with patch("app.ai.llm.OpenAI", return_value=sdk), self.assertLogs("uvicorn.error") as logs:
             extracted = extract_observation(REQUEST["message"])
         self.assertEqual(extracted.room_code, "RM-101")
         self.assertIn("prompt=25 completion=12 total=37", logs.output[0])
@@ -64,7 +65,7 @@ class ApiErrors(unittest.TestCase):
         self.assertEqual(self.client.get("/observations").json(), self.before)
 
     def test_invalid_input_and_get_do_not_call_model(self):
-        with patch("llm.OpenAI", side_effect=AssertionError("Unexpected model call")):
+        with patch("app.ai.llm.OpenAI", side_effect=AssertionError("Unexpected model call")):
             for body in ({}, {"message": "  "}, {"message": 123}):
                 with self.subTest(body=body):
                     response = self.client.post("/observations", json=body)
@@ -101,7 +102,7 @@ class ApiErrors(unittest.TestCase):
                 transport = httpx.MockTransport(respond)
                 sdk = OpenAI(base_url="http://model.test/v1", api_key="test", max_retries=0,
                              http_client=httpx.Client(transport=transport))
-                with patch("llm.OpenAI", return_value=sdk):
+                with patch("app.ai.llm.OpenAI", return_value=sdk):
                     response = self.client.post("/observations", json=REQUEST)
                 self.assertEqual(response.status_code, expected)
                 self.assertEqual(response.json()["detail"]["code"], code)

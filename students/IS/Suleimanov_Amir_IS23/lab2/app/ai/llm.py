@@ -1,12 +1,11 @@
 import logging
 import os
-import re
 from time import perf_counter
 
 from openai import APIConnectionError, APIError, APITimeoutError, OpenAI
 from pydantic import ValidationError
 
-from schemas import ObservationExtract
+from app.schemas import ObservationExtract
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -47,7 +46,7 @@ def extract_observation(message: str) -> ObservationExtract:
             timeout=float(os.getenv("LM_STUDIO_TIMEOUT", "120")),
             max_retries=0,
         ) as client:
-            response = client.responses.create(
+            response = client.responses.parse(
                 model=os.environ["LM_STUDIO_MODEL"],
                 input=[
                     {"role": "system", "content": SYSTEM_PROMPT},
@@ -56,15 +55,10 @@ def extract_observation(message: str) -> ObservationExtract:
                 temperature=0,
                 max_output_tokens=512,
                 store=False,
-                text={
-                    "format": {
-                        "type": "json_schema",
-                        "name": "observation",
-                        "strict": True,
-                        "schema": ObservationExtract.model_json_schema(),
-                    },
-                },
+                text_format=ObservationExtract,
             )
+    except ValidationError as exc:
+        raise ModelFailure(502, "invalid_model_response", "Ответ модели не прошёл проверку схемы.") from exc
     except APITimeoutError as exc:
         raise ModelFailure(504, "model_timeout", "Истекло время ожидания модели.") from exc
     except APIConnectionError as exc:
@@ -86,13 +80,6 @@ def extract_observation(message: str) -> ObservationExtract:
     if response.status != "completed":
         raise ModelFailure(502, "invalid_model_response", "Модель не завершила ответ.")
 
-    content = response.output_text.strip()
-    # LM Studio can wrap the entire JSON response in a Markdown code fence.
-    fenced = re.fullmatch(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```", content, re.DOTALL | re.IGNORECASE)
-    if fenced:
-        content = fenced.group(1)
-
-    try:
-        return ObservationExtract.model_validate_json(content)
-    except ValidationError as exc:
-        raise ModelFailure(502, "invalid_model_response", "Ответ модели не прошёл проверку схемы.") from exc
+    if response.output_parsed is None:
+        raise ModelFailure(502, "invalid_model_response", "Ответ модели не содержит структурированных данных.")
+    return response.output_parsed

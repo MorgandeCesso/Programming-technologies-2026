@@ -1,4 +1,4 @@
-from database import get_connection
+from app.db.connection import get_connection
 
 ROOMS = [
     ("RM-101", "Учебная аудитория 101"),
