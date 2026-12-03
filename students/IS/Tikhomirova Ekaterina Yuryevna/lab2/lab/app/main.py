@@ -1,3 +1,4 @@
+
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -14,14 +15,20 @@ from app.schemas import SuggestionCreate
 
 Base.metadata.create_all(bind=engine)
 
+
 app = FastAPI(
-    title="сервис структурирования предложений",
+    title="сервис сбора и структурирования предложений по учебным курсам",
     description=(
-        "api для извлечения и сохранения предложений "
-        "слушателей учебных курсов. ошибки возвращаются "
-        "в формате error с полями code и message."
+        "API-сервис для автоматического анализа предложений "
+        "слушателей учебных курсов с использованием локальной "
+        "языковой модели и Responses API. "
+        "Сервис извлекает структурированные данные из текстовых "
+        "сообщений, сопоставляет предложения с учебными курсами "
+        "и сохраняет результаты в базе данных. "
+        "Формат ответа языковой модели задается программно "
+        "с помощью Pydantic."
     ),
-    version="1.0.0",
+    version="1.1.0",
 )
 
 
@@ -42,7 +49,10 @@ def error_response(status_code: int, message: str):
         status_code=status_code,
         content={
             "error": {
-                "code": ERROR_CODES.get(status_code, "http_error"),
+                "code": ERROR_CODES.get(
+                    status_code,
+                    "http_error",
+                ),
                 "message": message,
             }
         },
@@ -68,14 +78,20 @@ async def http_error_handler(
 ):
     if error.status_code == 404:
         message = "запись или маршрут не найдены"
+
     elif error.status_code == 405:
         message = "метод не поддерживается для этого маршрута"
+
     elif isinstance(error.detail, str):
         message = error.detail
+
     else:
         message = "не удалось обработать запрос"
 
-    return error_response(error.status_code, message)
+    return error_response(
+        error.status_code,
+        message,
+    )
 
 
 @app.exception_handler(SQLAlchemyError)
@@ -149,8 +165,10 @@ def create_suggestion(
     except ValueError:
         raise HTTPException(
             status_code=502,
-            detail="ответ языковой модели не соответствует заданной схеме "
-            "или не является полным корректным JSON",
+            detail=(
+                "ответ языковой модели не соответствует "
+                "заданной схеме или является неполным"
+            ),
         ) from None
 
     except Exception:
@@ -173,7 +191,10 @@ def create_suggestion(
                 Course.code == normalized_code
             ).first()
 
-            match_status = "matched" if course else "not_found"
+            match_status = (
+                "matched" if course else "not_found"
+            )
+
         else:
             match_status = "not_provided"
 
@@ -195,10 +216,14 @@ def create_suggestion(
         db.commit()
         db.refresh(suggestion)
 
-        return serialize_suggestion(suggestion, course_name)
+        return serialize_suggestion(
+            suggestion,
+            course_name,
+        )
 
     except SQLAlchemyError:
         db.rollback()
+
         raise HTTPException(
             status_code=500,
             detail="не удалось сохранить предложение в базе данных",
@@ -206,7 +231,9 @@ def create_suggestion(
 
 
 @app.get("/suggestions")
-def get_suggestions(db: Session = Depends(get_db)):
+def get_suggestions(
+    db: Session = Depends(get_db),
+):
     results = db.query(
         Suggestion,
         Course.name,
@@ -218,7 +245,10 @@ def get_suggestions(db: Session = Depends(get_db)):
     ).all()
 
     return [
-        serialize_suggestion(suggestion, course_name)
+        serialize_suggestion(
+            suggestion,
+            course_name,
+        )
         for suggestion, course_name in results
     ]
 
@@ -246,4 +276,7 @@ def get_suggestion(
 
     suggestion, course_name = result
 
-    return serialize_suggestion(suggestion, course_name)
+    return serialize_suggestion(
+        suggestion,
+        course_name,
+    )

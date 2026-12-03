@@ -1,3 +1,4 @@
+
 import json
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -11,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 from app.database import Base, get_db
 from app.main import app
 from app.models import Suggestion
+from app.schemas import SuggestionExtracted
 
 
 test_engine = create_engine(
@@ -35,12 +37,8 @@ def count_records():
 
 def model_response(content):
     return SimpleNamespace(
-        choices=[
-            SimpleNamespace(
-                finish_reason="stop",
-                message=SimpleNamespace(content=content),
-            )
-        ]
+        status="completed",
+        output_parsed=SuggestionExtracted.model_validate_json(content),
     )
 
 
@@ -72,15 +70,16 @@ def main():
     try:
         with TestClient(app) as client:
             with patch(
-                "app.llm.client.chat.completions.create"
+                "app.llm.client.responses.parse"
             ) as model_mock:
 
                 for field in valid_data:
                     incomplete_data = valid_data.copy()
                     del incomplete_data[field]
 
-                    model_mock.return_value = model_response(
-                        json.dumps(incomplete_data)
+                    model_mock.side_effect = (
+                        lambda *args, **kwargs:
+                        model_response(json.dumps(incomplete_data))
                     )
 
                     before = count_records()
@@ -116,7 +115,46 @@ def main():
                 }
 
                 for name, content in invalid_responses.items():
-                    model_mock.return_value = model_response(content)
+                    model_mock.side_effect = (
+                        lambda *args, **kwargs:
+                        model_response(content)
+                    )
+
+                    before = count_records()
+
+                    response = client.post(
+                        "/suggestions",
+                        json={"message": "добавить задания"},
+                    )
+
+                    check_error(
+                        response,
+                        502,
+                        "invalid_model_response",
+                    )
+
+                    assert count_records() == before
+                    print(f"{name}: 502, не сохранено")
+
+                model_mock.side_effect = None
+
+                invalid_model_states = {
+                    "неполный ответ": SimpleNamespace(
+                        status="incomplete",
+                        output_parsed=None,
+                    ),
+                    "отсутствующий структурированный ответ": SimpleNamespace(
+                        status="completed",
+                        output_parsed=None,
+                    ),
+                    "незавершенная генерация": SimpleNamespace(
+                        status="failed",
+                        output_parsed=None,
+                    ),
+                }
+
+                for name, result in invalid_model_states.items():
+                    model_mock.return_value = result
                     before = count_records()
 
                     response = client.post(
@@ -201,6 +239,14 @@ def main():
                 assert count_records() == 1
                 assert response.json()["match_status"] == "not_provided"
 
+                model_mock.assert_called_once()
+
+                assert (
+                    model_mock.call_args.kwargs["text_format"]
+                    is SuggestionExtracted
+                )
+
+                print("формат ответа задан программно")
                 print("полный ответ с null: 201, сохранено")
 
         print("\nвсе проверки пройдены")

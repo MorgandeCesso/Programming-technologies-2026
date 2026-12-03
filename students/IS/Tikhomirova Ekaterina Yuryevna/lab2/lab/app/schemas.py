@@ -1,3 +1,4 @@
+
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -10,8 +11,15 @@ class SuggestionExtracted(BaseModel):
         str_strip_whitespace=True,
     )
 
-    category: Literal["content", "practice", "schedule", "other"]
+    category: Literal[
+        "content",
+        "practice",
+        "schedule",
+        "other",
+    ]
+
     summary: str = Field(min_length=1)
+
     course_code: str | None
     topic: str | None
     requested_change: str | None
@@ -28,6 +36,7 @@ class SuggestionExtracted(BaseModel):
     def empty_string_to_none(cls, value):
         if isinstance(value, str) and not value.strip():
             return None
+
         return value
 
 
@@ -43,6 +52,8 @@ class SuggestionCreate(BaseModel):
     @classmethod
     def validate_message(cls, value):
         if not value.strip():
-            raise ValueError("сообщение не должно быть пустым")
+            raise ValueError(
+                "сообщение не должно быть пустым"
+            )
+
         return value
-    
