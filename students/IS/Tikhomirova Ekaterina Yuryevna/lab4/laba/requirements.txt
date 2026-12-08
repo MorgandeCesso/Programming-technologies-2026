@@ -1,0 +1,12 @@
+fastapi==0.165.2
+uvicorn==0.56.0
+langchain==1.5.2
+langchain-openai==1.8.8
+langgraph==1.2.25
+openai==3.66.0
+httpx==0.29.0
+SQLAlchemy==2.1.10
+qdrant-client==1.20.0
+python-docx==1.2.0
+python-dotenv==1.2.4
+pydantic==2.14.4
