@@ -1,0 +1,154 @@
+# Классификатор закрытия заявок — ЧЕРНОВИК.
+# Заменяется целиком настоящим классификатором ITSM-системы, когда он будет получен.
+#
+# Устройство: тип оборудования → элемент → неисправность → причина.
+# Причины описаны один раз (раздел causes), а каждая неисправность перечисляет коды допустимых причин.
+# Коды — латиницей (для программ), названия — по-русски (для людей).
+#
+# &имя и *имя — «якорь» и «ссылка» YAML: блок, помеченный &имя, можно повторить в другом месте
+# через *имя, не переписывая. Так у маршрутизатора и коммутатора одинаковые элементы.
+
+version: draft-0.1
+
+causes:
+  - {code: wear, name: Естественный износ}
+  - {code: external_impact, name: Внешнее механическое воздействие}
+  - {code: personnel_error, name: Ошибка персонала}
+  - {code: manufacturing_defect, name: Заводской брак}
+  - {code: software_defect, name: Ошибка программного обеспечения}
+  - {code: contamination, name: Загрязнение}
+  - {code: environment, name: Нарушение условий эксплуатации (температура, влажность)}
+  - {code: power_supply, name: Проблемы электропитания}
+  - {code: third_party, name: Действия сторонних организаций}
+  - {code: unknown, name: Причина не установлена}
+
+equipment_types:
+  - code: router
+    name: Маршрутизатор
+    elements: &network_device_elements
+      - code: port
+        name: Порт
+        faults:
+          - code: no_link
+            name: Нет линка
+            causes: [wear, external_impact, personnel_error, manufacturing_defect, unknown]
+          - code: errors
+            name: Ошибки передачи (CRC, потери)
+            causes: [wear, environment, manufacturing_defect, unknown]
+          - code: speed_degraded
+            name: Снижение скорости
+            causes: [wear, personnel_error, unknown]
+      - code: sfp
+        name: Модуль SFP
+        faults:
+          - code: no_signal
+            name: Нет сигнала
+            causes: [wear, contamination, manufacturing_defect, external_impact, unknown]
+          - code: low_signal
+            name: Низкий уровень сигнала
+            causes: [contamination, wear, unknown]
+          - code: overheat
+            name: Перегрев
+            causes: [environment, manufacturing_defect, unknown]
+      - code: psu
+        name: Блок питания
+        faults:
+          - code: failure
+            name: Не работает
+            causes: [wear, power_supply, manufacturing_defect, environment, unknown]
+      - code: config
+        name: Настройка
+        faults:
+          - code: misconfiguration
+            name: Ошибочная настройка
+            causes: [personnel_error, unknown]
+          - code: software_failure
+            name: Сбой программного обеспечения
+            causes: [software_defect, power_supply, unknown]
+      - code: chassis
+        name: Корпус
+        faults:
+          - code: overheat
+            name: Перегрев
+            causes: [environment, contamination, wear, unknown]
+          - code: damage
+            name: Механическое повреждение
+            causes: [external_impact, unknown]
+
+  - code: switch
+    name: Коммутатор
+    elements: *network_device_elements
+
+  - code: cable_line
+    name: Кабельная линия
+    elements:
+      - code: cable
+        name: Кабель
+        faults:
+          - code: break
+            name: Обрыв
+            causes: [external_impact, third_party, wear, unknown]
+          - code: damage
+            name: Повреждение оболочки или жил
+            causes: [external_impact, wear, environment, unknown]
+      - code: patch_panel
+        name: Кросс
+        faults:
+          - code: bad_contact
+            name: Плохой контакт
+            causes: [wear, contamination, personnel_error, unknown]
+          - code: wrong_patch
+            name: Неверная коммутация
+            causes: [personnel_error, unknown]
+      - code: patch_cord
+        name: Патч-корд
+        faults:
+          - code: damage
+            name: Повреждение
+            causes: [external_impact, wear, personnel_error, unknown]
+
+  - code: node
+    name: Узел связи
+    elements:
+      - code: internal_wiring
+        name: Внутренняя проводка
+        faults:
+          - code: break
+            name: Обрыв
+            causes: [external_impact, wear, personnel_error, unknown]
+          - code: bad_contact
+            name: Плохой контакт
+            causes: [wear, contamination, unknown]
+      - code: door_sensor
+        name: Датчик открытия
+        faults:
+          - code: false_alarm
+            name: Ложное срабатывание
+            causes: [wear, environment, external_impact, unknown]
+          - code: failure
+            name: Не работает
+            causes: [wear, manufacturing_defect, unknown]
+      - code: discrete_input
+        name: Дискретный вход
+        faults:
+          - code: false_alarm
+            name: Ложное срабатывание
+            causes: [wear, environment, unknown]
+          - code: failure
+            name: Не работает
+            causes: [wear, manufacturing_defect, unknown]
+      - code: power
+        name: Электропитание узла
+        faults:
+          - code: outage
+            name: Отключение электропитания
+            causes: [power_supply, third_party, unknown]
+      - code: enclosure
+        name: Шкаф (корпус узла)
+        faults:
+          - code: damage
+            name: Механическое повреждение
+            causes: [external_impact, third_party, unknown]
+          - code: overheat
+            name: Перегрев
+            causes: [environment, contamination, unknown]
