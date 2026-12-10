@@ -1,0 +1,13 @@
+{
+  "category": "design_and_print",
+  "summary": "Разработка дизайна и печать буклета",
+  "print_product_code": "BK-A4",
+  "quantity_text": "150 экземпляров",
+  "deadline_text": "к пятнице",
+  "details": null,
+  "id": 4,
+  "created_at": "2026-12-09T10:51:24.705080Z",
+  "original_message": "Разработайте новый дизайн буклета BK-A4 и напечатайте 150 экземпляров к пятнице.",
+  "product_id": 4,
+  "match_status": "matched"
+}

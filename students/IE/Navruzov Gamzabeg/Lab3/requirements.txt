@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+openai
+qdrant-client
+sentence-transformers
+transformers
+python-docx
+python-multipart
