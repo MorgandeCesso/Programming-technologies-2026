@@ -8,8 +8,10 @@ if __name__ == "__main__" and __package__ is None:
 
 from vector_db.parser import ParsedDocument, parse_docx
 
-DOCS_DIR = "./docs"
-TEMP_DIR = "./docs/temp"
+BASE_DIR = Path(__file__).resolve().parent
+
+DOCS_DIR = BASE_DIR / "docs"
+TEMP_DIR = BASE_DIR / "docs" / "temp"
 TOKENIZER_NAME = "bge-m3"
 CHUNK_SIZE = 600
 CHUNK_OVERLAP = 60
