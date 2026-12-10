@@ -1,0 +1,246 @@
+{
+  "_note": "СИНТЕТИЧЕСКИЕ разборы описаний работ для демонстрации: вымышлены. Заменяются настоящими результатами Cause Analyzer.",
+  "synthetic": true,
+  "analyses": [
+    {
+      "ticket_id": "SIR-4f1a2c09",
+      "event_id": "evt-1001",
+      "work_description": "Кабельная линия. Обрыв кабеля, земляные работы подрядчика. Сварка волокон.",
+      "parsed": {
+        "equipment_type": {
+          "code": "cable_line",
+          "evidence": []
+        },
+        "element": {
+          "code": "cable",
+          "evidence": []
+        },
+        "fault": {
+          "code": "break",
+          "evidence": []
+        },
+        "cause": {
+          "code": "third_party",
+          "evidence": []
+        }
+      },
+      "action": "repair",
+      "found_terms": [
+        {"text": "кабельная линия", "role": "equipment_type", "code": "cable_line", "corrected": false, "negated": false},
+        {"text": "обрыв", "role": "fault", "code": "break", "corrected": false, "negated": false},
+        {"text": "кабеля", "role": "element", "code": "cable", "corrected": false, "negated": false},
+        {"text": "земляные работы", "role": "cause", "code": "third_party", "corrected": false, "negated": false},
+        {"text": "подрядчика", "role": "cause", "code": "third_party", "corrected": false, "negated": false},
+        {"text": "сварка", "role": "action", "code": "repair", "corrected": false, "negated": false}
+      ],
+      "executor_choice": {
+        "equipment_type": "cable_line",
+        "element": "cable",
+        "fault": "break",
+        "cause": "unknown"
+      },
+      "comparison": {
+        "equipment_type": "match",
+        "element": "match",
+        "fault": "match",
+        "cause": "mismatch"
+      },
+      "final_code": {
+        "equipment_type": "cable_line",
+        "element": "cable",
+        "fault": "break",
+        "cause": "third_party"
+      },
+      "novel_phrases": [],
+      "confidence": 0.92,
+      "status": "needs_review",
+      "review_reasons": [
+        "выбор исполнителя расходится с разбором по причине"
+      ],
+      "decision": {
+        "decided_by": "both",
+        "explanation": "правила и модель указали один и тот же код",
+        "rules_code": "cable_line/cable/break/third_party",
+        "model_code": "cable_line/cable/break/third_party",
+        "model_probability": 0.88,
+        "model": "TF-IDF + логистическая регрессия",
+        "model_version": "demo"
+      }
+    },
+    {
+      "ticket_id": "SIR-7b33e510",
+      "event_id": null,
+      "work_description": "Экскаватор зацепил магистраль, волокна разорваны. Восстановили.",
+      "parsed": {
+        "equipment_type": {
+          "code": "cable_line",
+          "evidence": []
+        },
+        "element": {
+          "code": "cable",
+          "evidence": []
+        },
+        "fault": {
+          "code": "break",
+          "evidence": []
+        },
+        "cause": {
+          "code": "third_party",
+          "evidence": []
+        }
+      },
+      "action": "repair",
+      "found_terms": [],
+      "executor_choice": {
+        "equipment_type": "cable_line",
+        "element": "cable",
+        "fault": "break",
+        "cause": "external_impact"
+      },
+      "comparison": {
+        "equipment_type": "match",
+        "element": "match",
+        "fault": "match",
+        "cause": "mismatch"
+      },
+      "final_code": {
+        "equipment_type": "cable_line",
+        "element": "cable",
+        "fault": "break",
+        "cause": "third_party"
+      },
+      "novel_phrases": [
+        "экскаватор",
+        "магистраль"
+      ],
+      "confidence": 0.64,
+      "status": "needs_review",
+      "review_reasons": [
+        "правила не определили код",
+        "в тексте есть нетиповые слова"
+      ],
+      "decision": {
+        "decided_by": "model",
+        "explanation": "правила не нашли терминов справочника, код предложила модель",
+        "model_code": "cable_line/cable/break/third_party",
+        "model_probability": 0.64,
+        "model": "TF-IDF + логистическая регрессия",
+        "model_version": "demo"
+      }
+    },
+    {
+      "ticket_id": "SIR-0c9d77a1",
+      "event_id": null,
+      "work_description": "Замена модуля SFP на R1, загрязнение оптического разъёма.",
+      "parsed": {
+        "equipment_type": {
+          "code": "router",
+          "evidence": []
+        },
+        "element": {
+          "code": "sfp",
+          "evidence": []
+        },
+        "fault": {
+          "code": "no_signal",
+          "evidence": []
+        },
+        "cause": {
+          "code": "contamination",
+          "evidence": []
+        }
+      },
+      "action": "replace",
+      "found_terms": [
+        {"text": "замена", "role": "action", "code": "replace", "corrected": false, "negated": false},
+        {"text": "модуля sfp", "role": "element", "code": "sfp", "corrected": false, "negated": false},
+        {"text": "загрязнение", "role": "cause", "code": "contamination", "corrected": false, "negated": false}
+      ],
+      "executor_choice": {
+        "equipment_type": "router",
+        "element": "sfp",
+        "fault": "no_signal",
+        "cause": "contamination"
+      },
+      "comparison": {
+        "equipment_type": "match",
+        "element": "match",
+        "fault": "match",
+        "cause": "match"
+      },
+      "final_code": {
+        "equipment_type": "router",
+        "element": "sfp",
+        "fault": "no_signal",
+        "cause": "contamination"
+      },
+      "novel_phrases": [],
+      "confidence": 0.95,
+      "status": "confirmed",
+      "review_reasons": [],
+      "decision": {
+        "decided_by": "rules",
+        "explanation": "все уровни кода найдены по справочнику",
+        "rules_code": "router/sfp/no_signal/contamination"
+      }
+    },
+    {
+      "ticket_id": "SIR-91e0b4d2",
+      "event_id": null,
+      "work_description": "Переобжали патч-корд в шкафу, повреждён при монтаже.",
+      "parsed": {
+        "equipment_type": {
+          "code": "cable_line",
+          "evidence": []
+        },
+        "element": {
+          "code": "patch_cord",
+          "evidence": []
+        },
+        "fault": {
+          "code": "damage",
+          "evidence": []
+        },
+        "cause": {
+          "code": "personnel_error",
+          "evidence": []
+        }
+      },
+      "action": "repair",
+      "found_terms": [
+        {"text": "патч-корд", "role": "element", "code": "patch_cord", "corrected": false, "negated": false},
+        {"text": "повреждён", "role": "fault", "code": "damage", "corrected": false, "negated": false},
+        {"text": "при монтаже", "role": "cause", "code": "personnel_error", "corrected": false, "negated": false}
+      ],
+      "executor_choice": {
+        "equipment_type": "cable_line",
+        "element": "patch_cord",
+        "fault": "damage",
+        "cause": "wear"
+      },
+      "comparison": {
+        "equipment_type": "match",
+        "element": "match",
+        "fault": "match",
+        "cause": "mismatch"
+      },
+      "final_code": {
+        "equipment_type": "cable_line",
+        "element": "patch_cord",
+        "fault": "damage",
+        "cause": "personnel_error"
+      },
+      "novel_phrases": [],
+      "confidence": 0.81,
+      "status": "needs_review",
+      "review_reasons": [
+        "выбор исполнителя расходится с разбором по причине"
+      ],
+      "decision": {
+        "decided_by": "rules",
+        "explanation": "«при монтаже» в справочнике относится к ошибке персонала",
+        "rules_code": "cable_line/patch_cord/damage/personnel_error"
+      }
+    }
+  ]
+}
