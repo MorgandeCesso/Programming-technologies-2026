@@ -1,0 +1,13 @@
+{
+  "category": "new_print",
+  "summary": "Печать листовок по готовому макету",
+  "print_product_code": null,
+  "quantity_text": "50 листовок",
+  "deadline_text": null,
+  "details": null,
+  "id": 2,
+  "created_at": "2026-12-09T10:50:35.911511Z",
+  "original_message": "Нужно напечатать 50 листовок по готовому макету.",
+  "product_id": null,
+  "match_status": "not_provided"
+}
