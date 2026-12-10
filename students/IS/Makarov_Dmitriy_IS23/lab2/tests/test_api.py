@@ -6,9 +6,9 @@ import httpx
 from fastapi.testclient import TestClient
 from openai import APIConnectionError, APITimeoutError
 
-from main import app
-from schemas import Schema
-from config import DATA_DIR
+from app.main import app
+from app.api.schemas import Schema
+from app.config import DATA_DIR
 
 
 client = TestClient(app)
@@ -59,7 +59,7 @@ class TestPrintOrders(unittest.TestCase):
 
     def test_get_orders(self):
         with patch(
-            "llm.client.responses.parse"
+            "app.logic.llm.client.responses.parse"
         ) as model:
 
             response = client.get("/print-orders")
@@ -72,7 +72,7 @@ class TestPrintOrders(unittest.TestCase):
         order_id = self.orders_before[0]["id"]
 
         with patch(
-            "llm.client.responses.parse"
+            "app.logic.llm.client.responses.parse"
         ) as model:
 
             response = client.get(
@@ -97,7 +97,7 @@ class TestPrintOrders(unittest.TestCase):
         ]
 
         with patch(
-            "llm.client.responses.parse"
+            "app.logic.llm.client.responses.parse"
         ) as model:
 
             for body in invalid_requests:
@@ -122,7 +122,7 @@ class TestPrintOrders(unittest.TestCase):
             )
 
         with patch(
-            "llm.client.responses.parse",
+            "app.logic.llm.client.responses.parse",
             side_effect=invalid_response
         ):
 
@@ -142,7 +142,7 @@ class TestPrintOrders(unittest.TestCase):
             )
 
         with patch(
-            "llm.client.responses.parse",
+            "app.logic.llm.client.responses.parse",
             side_effect=invalid_schema
         ):
 
@@ -157,7 +157,7 @@ class TestPrintOrders(unittest.TestCase):
 
     def test_model_unavailable(self):
         with patch(
-            "llm.client.responses.parse",
+            "app.logic.llm.client.responses.parse",
             side_effect=APIConnectionError(
                 request=MODEL_REQUEST
             )
@@ -174,7 +174,7 @@ class TestPrintOrders(unittest.TestCase):
 
     def test_model_timeout(self):
         with patch(
-            "llm.client.responses.parse",
+            "app.logic.llm.client.responses.parse",
             side_effect=APITimeoutError(
                 request=MODEL_REQUEST
             )

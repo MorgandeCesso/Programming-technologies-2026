@@ -5,8 +5,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from schemas import Schema
-from prompts import SYSTEM_PROMPT
+from app.api.schemas import Schema
+from app.logic.prompts import SYSTEM_PROMPT
+from app.config import DATA_DIR
 
 
 load_dotenv()
@@ -68,8 +69,7 @@ json_result = result.model_dump_json(indent=2)
 print("\nРезультат в формате JSON:")
 print(json_result)
 
-data_dir = Path("data")
-data_dir.mkdir(exist_ok=True)
+data_dir = DATA_DIR
 
 file_path = data_dir / "test_result.json"
 

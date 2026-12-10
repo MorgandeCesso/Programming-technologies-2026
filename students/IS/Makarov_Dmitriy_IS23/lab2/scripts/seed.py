@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
-from database import Base, engine, SessionLocal
-from models import PrintProduct
+from app.db.database import Base, engine, SessionLocal
+from app.db.models import PrintProduct
 
 
 PRODUCTS = [
