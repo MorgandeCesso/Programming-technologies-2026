@@ -377,13 +377,52 @@ def choose_prompt():
 
 ```
 ...
-client = OpenAI(api_key=api_key)
+def log_to_file(user_text: str, ai_text: str):
+    with open('history.txt', 'a', encoding='utf-8') as f:
+        f.write(f"Вы: {user_text}\n")
+        f.write(f"AI: {ai_text}\n\n")
 
-def get_response(text: str, client: OpenAI6, instructionprompt: str):
-    response = client.responses.create(model="gpt-6-luna" input=text, instructions=instructionprompt, reasoning={"effort": "high"})
-    return response
+if __name__ == "__main__":
+    choosed_prompt = choose_prompt()
+    history = []
 
-def choose_prompt():
+    if os.path.exists('history.txt'):
+        print("--- Загрузка истории из файла ---")
+        with open('history.txt', 'r', encoding='utf-8') as f:
+            for line in f:
+                stripped = line.strip()
+                if not stripped:
+                    continue
+            
+                print(stripped.upper())
+                
+                if stripped.startswith("Вы:"):
+                    text_content = stripped[3:].strip()
+                    history.append({"role": "user", "content": text_content})
+                elif stripped.startswith("AI:"):
+                    text_content = stripped[3:].strip()
+                    history.append({"role": "assistant", "content": text_content})
+
+    while True:
+        question = input("Вы: ")
+        
+        if question.lower() == "exit":
+            print("Завершение программы.")
+            break
+
+        if question.lower() == "/change":
+            print("Смена промпта")
+            choosed_prompt = choose_prompt()
+            continue
+
+        history.append({"role": "user", "content": question})
+        limited_history = history[-6:]
+
+        answer = get_response(limited_history, client, choosed_prompt)
+        print(f"AI: {answer}")
+
+        history.append({"role": "assistant", "content": answer})
+        log_to_file(question, answer)
 ...
 ```
 

@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing
 
 from openai import AsyncOpenAI
-from ai.prompt import SQL_PROMPT, SYSTEM_PROMPT
+from ai.prompt import RAG_PROMPT, SQL_PROMPT, SYSTEM_PROMPT
 from config import BASE_URL, LLM_TIMEOUT, MODEL_NAME, API_KEY, DB_PATH
 from vector_db.embedder import search
 
@@ -21,12 +21,8 @@ TOOLS = [
     {
         "type": "function",
         "name": "search_knowledge_base",
-        "description": (
-            "Ищет фрагменты методических документов предприятия для поддержки "
-            "пользователей и их обслуживания в случае возникновения инцидентов "
-            "Вызывай только когда ответ зависит от этих документов."
-        ),
-        "strict": True,
+        "description": RAG_PROMPT,
+        "strict": False,
         "parameters": {
             "type": "object",
             "properties": {
@@ -43,7 +39,7 @@ TOOLS = [
         "type": "function",
         "name": "search_requests",
         "description": SQL_PROMPT,
-        "strict": True,
+        "strict": False,
         "parameters": {
             "type": "object",
             "properties": {
@@ -55,7 +51,7 @@ TOOLS = [
             "required": ["sql_query"],
             "additionalProperties": False,
         },
-    }
+    },
 ]
 
 
@@ -79,7 +75,6 @@ async def llm_response(message: str) -> str | list[dict[str, object]] | None:
             return response.output_text
 
         conversation.extend(response.output)
-        requests_result = None
         for call in calls:
             tool_output = await call_tool(call.name, call.arguments)
             conversation.append(
@@ -89,12 +84,8 @@ async def llm_response(message: str) -> str | list[dict[str, object]] | None:
                     "output": tool_output,
                 }
             )
-            if call.name == "search_requests":
-                requests_result = json.loads(tool_output)
-        if requests_result is not None:
-            return requests_result
 
-        response = await client.responses.create(
+        final_response = await client.responses.create(
             model=MODEL_NAME,
             instructions=SYSTEM_PROMPT,
             input=conversation,
@@ -103,7 +94,7 @@ async def llm_response(message: str) -> str | list[dict[str, object]] | None:
             timeout=LLM_TIMEOUT,
         )
 
-    return response.output_text
+    return final_response.output_text
 
 
 async def call_tool(name: str, arguments: str | dict | None) -> str:
