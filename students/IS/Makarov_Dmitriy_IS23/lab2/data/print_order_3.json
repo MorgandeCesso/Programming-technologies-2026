@@ -1,0 +1,13 @@
+{
+  "category": "reprint",
+  "summary": "Повторная печать визиток",
+  "print_product_code": "XX-999",
+  "quantity_text": "100 штук",
+  "deadline_text": "к среде",
+  "details": null,
+  "id": 3,
+  "created_at": "2026-12-09T10:50:55.430040Z",
+  "original_message": "Повторите прошлый тираж визиток XX-999, 100 штук, к среде.",
+  "product_id": null,
+  "match_status": "not_found"
+}
