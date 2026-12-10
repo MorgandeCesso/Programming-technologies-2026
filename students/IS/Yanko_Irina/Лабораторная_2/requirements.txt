@@ -1,7 +1,7 @@
 fastapi
-uvicorn[standard]
+uvicorn
 sqlalchemy
-psycopg[binary]
-openai
-python-dotenv
+psycopg2-binary
 pydantic
+python-dotenv
+openai
