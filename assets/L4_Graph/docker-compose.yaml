@@ -1,0 +1,45 @@
+# Модель запускается отдельно и с хоста доступна как localhost:7000.
+# Из контейнера api тот же сервер доступен как host.docker.internal:7000.
+#
+# При старте API создаёт таблицы, заполняет их и индексирует docs в Qdrant.
+# Кэш весов bge-m3 лежит в томе hf_cache.
+#
+# Запуск: docker compose up --build
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: agent
+    ports:
+      - "5433:5432"
+    volumes:
+      - agent_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d agent"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://lab:lab@db:5432/agent
+      BASE_URL: http://host.docker.internal:7000/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+
+volumes:
+  agent_pg:
+  hf_cache:
