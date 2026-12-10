@@ -1,3 +1,4 @@
+import asyncio
 import json
 from typing import Any
 
@@ -19,6 +20,8 @@ from logic.embedder import embed_texts
 from logic.parser import parse_document
 from logic.vision import describe_image_bytes, describe_image_file
 
+MAX_TOOL_ROUNDS = 3
+
 SYSTEM_PROMPT = """Ты — технический ассистент ГИВЦ по АС «Учёт визитов» и модулю распознавания документов DocMind.
 Ты НЕ знаешь заранее, какая информация лежит в базе знаний предприятия — узнать это можно ТОЛЬКО после вызова инструмента search_knowledge_base.
 ОБЯЗАТЕЛЬНОЕ ПРАВИЛО: если в вопросе упоминаются ГИВЦ, ОАУЗ, АС «Учёт визитов», DocMind, сотрудники, должности, зарплаты, регламенты, шаблоны, схемы, экраны АРМ или коды ошибок — ты ОБЯЗАН сначала вызвать search_knowledge_base. Запрещено отвечать, что информации нет в базе знаний, не выполнив поиск.
@@ -28,22 +31,22 @@ SYSTEM_PROMPT = """Ты — технический ассистент ГИВЦ �
 TOOLS = [
     {
         "type": "function",
-        "function": {
-            "name": "search_knowledge_base",
-            "description": (
-                "Поиск по базе знаний предприятия: регламенты, коды ошибок DocMind, "
-                "шаблоны документов, архитектура, схемы и скриншоты АРМ."
-            ),
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "query": {
-                        "type": "string",
-                        "description": "Короткий поисковый запрос по сути вопроса пользователя.",
-                    }
-                },
-                "required": ["query"],
+        "name": "search_knowledge_base",
+        "description": (
+            "Поиск информации в локальной базе знаний ГИВЦ по АС «Учёт визитов» "
+            "и модулю DocMind (регламенты, коды ошибок, архитектура, схемы, экраны АРМ)."
+        ),
+        "strict": False,
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Короткий поисковый запрос по базе знаний",
+                }
             },
+            "required": ["query"],
+            "additionalProperties": False,
         },
     }
 ]
@@ -140,95 +143,88 @@ class RagService:
         ]
         return json.dumps(cleaned, ensure_ascii=False)
 
-    async def ask_text(self, message: str) -> dict[str, Any]:
-        messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": message},
-        ]
+    @staticmethod
+    def _parse_arguments(raw_args: str | None) -> dict[str, Any]:
+        if not raw_args:
+            return {}
+        try:
+            parsed = json.loads(raw_args)
+            return parsed if isinstance(parsed, dict) else {}
+        except json.JSONDecodeError:
+            return {}
 
-        first_response = await self.llm.chat.completions.create(
+    async def ask_text(self, message: str) -> dict[str, Any]:
+        conversation: list[Any] = [{"role": "user", "content": message}]
+        used_rag = False
+        collected_sources: list[dict[str, Any]] = []
+        collected_images: list[str] = []
+
+        response = await self.llm.responses.create(
             model=LLM_MODEL,
-            messages=messages,
+            instructions=SYSTEM_PROMPT,
+            input=conversation,
             tools=TOOLS,
             tool_choice="auto",
             temperature=0.2,
             timeout=LLM_TIMEOUT,
         )
-        assistant_msg = first_response.choices[0].message
 
-        if not assistant_msg.tool_calls:
-            return {
-                "answer": (assistant_msg.content or "").strip(),
-                "used_rag": False,
-                "sources": [],
-                "images": [],
-            }
+        for _ in range(MAX_TOOL_ROUNDS):
+            calls = [item for item in response.output if item.type == "function_call"]
+            if not calls:
+                break
 
-        # Сохраняем вызов инструмента в историю диалога
-        messages.append(
-            {
-                "role": "assistant",
-                "content": assistant_msg.content or "",
-                "tool_calls": [
-                    {
-                        "id": tc.id,
-                        "type": "function",
-                        "function": {
-                            "name": tc.function.name,
-                            "arguments": tc.function.arguments,
-                        },
-                    }
-                    for tc in assistant_msg.tool_calls
-                ],
-            }
-        )
+            conversation.extend(response.output)
 
-        collected_sources: list[dict[str, Any]] = []
-        collected_images: list[str] = []
+            for call in calls:
+                if call.name == "search_knowledge_base":
+                    args = self._parse_arguments(call.arguments)
+                    query = str(args.get("query", "")).strip() or message
+                    hits = await asyncio.to_thread(self.search, query, SEARCH_LIMIT)
+                    used_rag = True
 
-        for tc in assistant_msg.tool_calls:
-            if tc.function.name == "search_knowledge_base":
-                args = json.loads(tc.function.arguments or "{}")
-                query = args.get("query", message)
-                hits = self.search(query=query, limit=SEARCH_LIMIT)
+                    for h in hits:
+                        collected_sources.append(
+                            {
+                                "kind": h["kind"],
+                                "source": h["source"],
+                                "chunk": h["chunk"],
+                                "score": round(float(h["score"]), 4),
+                            }
+                        )
+                        if h["kind"] == "image" and h.get("storage_key"):
+                            url = f"/storage/{h['storage_key']}"
+                            if url not in collected_images:
+                                collected_images.append(url)
 
-                for h in hits:
-                    collected_sources.append(
-                        {
-                            "kind": h["kind"],
-                            "source": h["source"],
-                            "chunk": h["chunk"],
-                            "score": round(float(h["score"]), 4),
-                        }
+                    tool_result = self._format_hits_for_llm(hits)
+                else:
+                    tool_result = json.dumps(
+                        {"error": "Неизвестный инструмент"},
+                        ensure_ascii=False,
                     )
-                    if h["kind"] == "image" and h.get("storage_key"):
-                        url = f"/storage/{h['storage_key']}"
-                        if url not in collected_images:
-                            collected_images.append(url)
 
-                tool_result = self._format_hits_for_llm(hits)
-            else:
-                tool_result = json.dumps({"error": "Неизвестный инструмент"}, ensure_ascii=False)
+                conversation.append(
+                    {
+                        "type": "function_call_output",
+                        "call_id": call.call_id,
+                        "output": tool_result,
+                    }
+                )
 
-            messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": tc.id,
-                    "content": tool_result,
-                }
+            response = await self.llm.responses.create(
+                model=LLM_MODEL,
+                instructions=SYSTEM_PROMPT,
+                input=conversation,
+                tools=TOOLS,
+                tool_choice="auto",
+                temperature=0.2,
+                timeout=LLM_TIMEOUT,
             )
 
-        final_response = await self.llm.chat.completions.create(
-            model=LLM_MODEL,
-            messages=messages,
-            temperature=0.2,
-            timeout=LLM_TIMEOUT,
-        )
-        answer = (final_response.choices[0].message.content or "").strip()
-
         return {
-            "answer": answer,
-            "used_rag": True,
+            "answer": (response.output_text or "").strip(),
+            "used_rag": used_rag,
             "sources": collected_sources,
             "images": collected_images,
         }
@@ -244,25 +240,20 @@ class RagService:
 
         # 2. Ищем релевантные регламенты и похожие схемы по описанию + вопросу
         search_query = f"{question}\n{image_description}"
-        hits = self.search(query=search_query, limit=SEARCH_LIMIT)
+        hits = await asyncio.to_thread(self.search, search_query, SEARCH_LIMIT)
 
         context_json = self._format_hits_for_llm(hits)
-        messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {
-                "role": "user",
-                "content": (
-                    f"Вопрос оператора: {question}\n\n"
-                    f"Описание прикреплённого изображения:\n{image_description}\n\n"
-                    f"Найденные фрагменты базы знаний:\n{context_json}\n\n"
-                    "Сопоставь изображение с найденной документацией и дай точный пошаговый ответ."
-                ),
-            },
-        ]
+        user_prompt = (
+            f"Вопрос оператора: {question}\n\n"
+            f"Описание прикреплённого изображения:\n{image_description}\n\n"
+            f"Найденные фрагменты базы знаний:\n{context_json}\n\n"
+            "Сопоставь изображение с найденной документацией и дай точный пошаговый ответ."
+        )
 
-        final_response = await self.llm.chat.completions.create(
+        final_response = await self.llm.responses.create(
             model=LLM_MODEL,
-            messages=messages,
+            instructions=SYSTEM_PROMPT,
+            input=user_prompt,
             temperature=0.2,
             timeout=LLM_TIMEOUT,
         )
@@ -274,7 +265,7 @@ class RagService:
         ]
 
         return {
-            "answer": (final_response.choices[0].message.content or "").strip(),
+            "answer": (final_response.output_text or "").strip(),
             "image_description": image_description,
             "sources": [
                 {

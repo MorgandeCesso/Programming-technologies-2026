@@ -30,22 +30,22 @@ async def describe_image_bytes(image_bytes: bytes, mime_type: str = "image/png")
     )
     data_url = _prepare_image_data_url(image_bytes)
 
-    response = await client.chat.completions.create(
+    response = await client.responses.create(
         model=VISION_MODEL,
-        messages=[
+        input=[
             {
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": VISION_PROMPT},
-                    {"type": "image_url", "image_url": {"url": data_url}},
+                    {"type": "input_text", "text": VISION_PROMPT},
+                    {"type": "input_image", "image_url": data_url},
                 ],
             }
         ],
-        max_tokens=400,
+        max_output_tokens=400,
         temperature=0.1,
         timeout=LLM_TIMEOUT,
     )
-    return (response.choices[0].message.content or "").strip()
+    return (response.output_text or "").strip()
 
 
 async def describe_image_file(path: Path) -> str:

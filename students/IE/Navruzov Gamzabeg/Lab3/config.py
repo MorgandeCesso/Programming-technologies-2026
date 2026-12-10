@@ -21,5 +21,5 @@ LM_STUDIO_BASE_URL = "http://localhost:1234/v1"
 LM_STUDIO_API_KEY = "lm-studio"
 LLM_MODEL = "qwen3-vl-4b-instruct"
 VISION_MODEL = "qwen3-vl-4b-instruct"
-LLM_TIMEOUT = 0.01
+LLM_TIMEOUT = 1500
 LM_STUDIO_API_KEY = "sk-lm-TirJgoep:esjYr8ZM6RBwHqnX2X0S"
