@@ -1,0 +1,4 @@
+обслуживания по заявкам и инцидентам. Обеспечивает регистрацию, классификацию, приоритизацию, диспетчеризацию заявок по группам ИТ-специалистов, контроль SLA и создание нарядов на работу.
+- СУБД: PostgreSQL (используется в модуле DocMind, поддержка JSON и транзакций), Oracle Database, Microsoft SQL Server (Transact-SQL).
+- Среда разработки и DevOps: Node.js (движок V8, асинхронный ввод-вывод), Git, GitLab, Docker, Visual Studio Code, Figma.
+- Коммуникации и документооборот: Microsoft Outlook и Microsoft Exchange Server.
