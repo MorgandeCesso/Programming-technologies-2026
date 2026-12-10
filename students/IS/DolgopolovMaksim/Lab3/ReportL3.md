@@ -519,6 +519,7 @@ def search(query: str, limit: int = 3) -> list[dict]:
 <details>
 <summary><strong>Посмотреть llm_response llm.py</strong></summary>
 
+```python
 async def llm_response(message: str) -> str | list[dict[str, object]] | None:
     if not BASE_URL or not MODEL_NAME:
         raise RuntimeError("В .env нужны BASE_URL и MODEL_NAME")
@@ -564,6 +565,7 @@ async def llm_response(message: str) -> str | list[dict[str, object]] | None:
         )
 
     return response.output_text
+```
 
 </details>
 
