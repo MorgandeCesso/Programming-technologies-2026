@@ -12,12 +12,6 @@ def _error(status_code: int, code: str, detail: str) -> HTTPException:
     return HTTPException(status_code=status_code, detail={"code": code, "detail": detail})
 
 
-def normalize_code(code: str | None) -> str | None:
-    if code is None:
-        return None
-    return code.strip().upper() or None
-
-
 async def create_print_order(db: Session, message: str) -> PrintOrder:
     try:
         extracted = await llm_response(message)
@@ -30,7 +24,7 @@ async def create_print_order(db: Session, message: str) -> PrintOrder:
     except (ValueError, TypeError, AttributeError, ValidationError):
         raise _error(502, "invalid_model_response", "Ответ модели не соответствует схеме")
 
-    code = normalize_code(extracted.print_product_code)
+    code = extracted.print_product_code
     product = None
 
     if code is None:

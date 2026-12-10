@@ -14,7 +14,6 @@ client = AsyncOpenAI(
 
 
 async def llm_response(message: str) -> Extraction:
-
     result = await client.responses.parse(
         model=MODEL,
         instructions=SYSTEM_PROMPT,
@@ -23,10 +22,7 @@ async def llm_response(message: str) -> Extraction:
         timeout=LLM_TIMEOUT,
     )
 
-    if result.status != "completed":
-        raise ValueError("Генерация не завершена")
-
-    if result.output_parsed is None:
-        raise ValueError("Некорректный ответ модели")
+    if result.status != "completed" or result.output_parsed is None:
+        raise ValueError("Не получен ответ модели")
 
     return result.output_parsed

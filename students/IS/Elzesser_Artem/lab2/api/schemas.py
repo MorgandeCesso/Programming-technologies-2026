@@ -1,52 +1,40 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
+from pydantic import BaseModel, ConfigDict, StrictStr, Field
 
-Category = Literal["new_print", "reprint", "design_and_print", "other"]
-MatchStatus = Literal["matched", "not_found", "not_provided"]
+
+Category = Literal[
+    "new_print",
+    "reprint",
+    "design_and_print",
+    "other"
+]
+
+MatchStatus = Literal[
+    "matched",
+    "not_found",
+    "not_provided"
+]
+
+NonBlankStr = Annotated[StrictStr, Field(pattern=r"\S")]
 
 
 class MessageIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    message: StrictStr
-
-    @field_validator("message")
-    @classmethod
-    def not_blank(cls, value: str) -> str:
-        text = value.strip()
-        if not text:
-            raise ValueError("пустое сообщение")
-        return text
+    message: NonBlankStr
 
 
 class Extraction(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     category: Category
-    summary: StrictStr
-    print_product_code: StrictStr | None
-    quantity_text: StrictStr | None
-    deadline_text: StrictStr | None
-    details: StrictStr | None
-
-    @field_validator("print_product_code", "quantity_text", "deadline_text", "details", mode="before")
-    @classmethod
-    def empty_to_none(cls, value):
-        if value is None:
-            return None
-        if not isinstance(value, str):
-            raise ValueError("ожидалась строка или null")
-        return value.strip() or None
-
-    @field_validator("summary")
-    @classmethod
-    def summary_not_blank(cls, value: str) -> str:
-        result = value.strip()
-        if not result:
-            raise ValueError("пустое краткое содержание")
-        return result
+    summary: NonBlankStr
+    print_product_code: NonBlankStr | None
+    quantity_text: NonBlankStr | None
+    deadline_text: NonBlankStr | None
+    details: NonBlankStr | None
 
 
 class PrintOrderOut(BaseModel):
