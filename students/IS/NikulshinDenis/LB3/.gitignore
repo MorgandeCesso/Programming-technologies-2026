@@ -1,0 +1,14 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+debug_sql.py
+screens.docx
+~$*
+import_equipment.py
