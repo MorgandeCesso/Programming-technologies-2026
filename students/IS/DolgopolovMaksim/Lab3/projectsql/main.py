@@ -15,7 +15,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Демо ЛР3: RAG-ассистент",
+    title="ЛР3: RAG-ассистент",
     description="Ответы по документам предприятия и на получение заявок. Поиск по векторной базе модель вызывает сама.",
     lifespan=lifespan,
 )
