@@ -1,0 +1,495 @@
+{
+    "model": "qwen/qwen3-8b",
+    "embedding_model": "BAAI/bge-m3",
+    "vector_database": "Qdrant",
+    "statistics": {
+        "rag": {
+            "total_tests": 6,
+            "successful_requests": 6,
+            "failed_requests": 0,
+            "average_time": 4.032,
+            "retrieved_chunks": 18,
+            "included_chunks": 18,
+            "excluded_chunks": 0
+        },
+        "crag": {
+            "total_tests": 6,
+            "successful_requests": 6,
+            "failed_requests": 0,
+            "average_time": 4.522,
+            "retrieved_chunks": 18,
+            "included_chunks": 6,
+            "excluded_chunks": 12
+        }
+    },
+    "results": [
+        {
+            "question": "Какой минимальный тираж визиток BC-90?",
+            "expected_answer": "100 штук",
+            "mode": "rag",
+            "status_code": 200,
+            "elapsed_seconds": 13.777,
+            "answer": "Минимальный тираж визиток BC-90 составляет **100 штук**. Это указано в документе **01_Каталог.docx**, чанк 1.",
+            "tool_called": true,
+            "server_elapsed_seconds": 13.752,
+            "retrieved_chunks": 3,
+            "included_chunks": 3,
+            "excluded_chunks": 0,
+            "sources": [
+                {
+                    "source": "01_Каталог.docx",
+                    "chunk": 1,
+                    "score": 0.5801,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "02_Требования_к_макетам.docx",
+                    "chunk": 1,
+                    "score": 0.5334,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.4807,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                }
+            ]
+        },
+        {
+            "question": "Какой минимальный тираж визиток BC-90?",
+            "expected_answer": "100 штук",
+            "mode": "crag",
+            "status_code": 200,
+            "elapsed_seconds": 4.781,
+            "answer": "Минимальный тираж визиток BC-90 составляет **100 штук**. Это указано в документе **01_Каталог.docx**, чанк 1.",
+            "tool_called": true,
+            "server_elapsed_seconds": 4.779,
+            "retrieved_chunks": 3,
+            "included_chunks": 2,
+            "excluded_chunks": 1,
+            "sources": [
+                {
+                    "source": "01_Каталог.docx",
+                    "chunk": 1,
+                    "score": 0.5801,
+                    "relevance": "relevant",
+                    "reason": "Документ содержит информацию о минимальном тираже визиток BC-90.",
+                    "included_in_context": true
+                },
+                {
+                    "source": "02_Требования_к_макетам.docx",
+                    "chunk": 1,
+                    "score": 0.5334,
+                    "relevance": "irrelevant",
+                    "reason": "Документ не содержит информации о минимальном тираже визиток BC-90.",
+                    "included_in_context": false
+                },
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.4807,
+                    "relevance": "relevant",
+                    "reason": "Документ содержит информацию о стандартном сроке изготовления визиток BC-90, который соответствует запрашиваемому минимальному тиражу.",
+                    "included_in_context": true
+                }
+            ]
+        },
+        {
+            "question": "Какое минимальное разрешение должно быть у макета?",
+            "expected_answer": "300 DPI",
+            "mode": "rag",
+            "status_code": 200,
+            "elapsed_seconds": 2.544,
+            "answer": "Минимальное разрешение растровых изображений в макете составляет **300 DPI**. Это указано в документе *02_Требования_к_макетам.docx*, чанк 1. Изображения с меньшим разрешением могут потерять детализацию при печати.",
+            "tool_called": true,
+            "server_elapsed_seconds": 2.542,
+            "retrieved_chunks": 3,
+            "included_chunks": 3,
+            "excluded_chunks": 0,
+            "sources": [
+                {
+                    "source": "02_Требования_к_макетам.docx",
+                    "chunk": 1,
+                    "score": 0.6443,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "01_Каталог.docx",
+                    "chunk": 1,
+                    "score": 0.5113,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "05_Регламент_качества.docx",
+                    "chunk": 1,
+                    "score": 0.4457,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                }
+            ]
+        },
+        {
+            "question": "Какое минимальное разрешение должно быть у макета?",
+            "expected_answer": "300 DPI",
+            "mode": "crag",
+            "status_code": 200,
+            "elapsed_seconds": 4.825,
+            "answer": "Минимальное разрешение растровых изображений в макете составляет **300 DPI**, как указано в документе *02_Требования_к_макетам.docx* (чанк 1). Изображения с меньшим разрешением могут потерять детализацию при печати.",
+            "tool_called": true,
+            "server_elapsed_seconds": 4.824,
+            "retrieved_chunks": 3,
+            "included_chunks": 1,
+            "excluded_chunks": 2,
+            "sources": [
+                {
+                    "source": "02_Требования_к_макетам.docx",
+                    "chunk": 1,
+                    "score": 0.6443,
+                    "relevance": "relevant",
+                    "reason": "Документ указывает, что минимальное разрешение растровых изображений составляет 30,0 DPI.",
+                    "included_in_context": true
+                },
+                {
+                    "source": "01_Каталог.docx",
+                    "chunk": 1,
+                    "score": 0.5113,
+                    "relevance": "irrelevant",
+                    "reason": "Документ не содержит информации о минимальном разрешении макета.",
+                    "included_in_context": false
+                },
+                {
+                    "source": "05_Регламент_качества.docx",
+                    "chunk": 1,
+                    "score": 0.4457,
+                    "relevance": "irrelevant",
+                    "reason": "Документ не содержит информации о минимальном разрешении макета.",
+                    "included_in_context": false
+                }
+            ]
+        },
+        {
+            "question": "За какое время можно срочно изготовить листовки LF-A5?",
+            "expected_answer": "6 часов при наличии производственной возможности",
+            "mode": "rag",
+            "status_code": 200,
+            "elapsed_seconds": 2.275,
+            "answer": "Срочное изготовление листовок **LF-A5** возможно за **6 часов**, согласно регламенту сроков изготовления, указанному в документе *03_Сроки_изготовления.docx* (чанк 1).",
+            "tool_called": true,
+            "server_elapsed_seconds": 2.273,
+            "retrieved_chunks": 3,
+            "included_chunks": 3,
+            "excluded_chunks": 0,
+            "sources": [
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.7007,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "01_Каталог.docx",
+                    "chunk": 1,
+                    "score": 0.5404,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "02_Требования_к_макетам.docx",
+                    "chunk": 1,
+                    "score": 0.5119,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                }
+            ]
+        },
+        {
+            "question": "За какое время можно срочно изготовить листовки LF-A5?",
+            "expected_answer": "6 часов при наличии производственной возможности",
+            "mode": "crag",
+            "status_code": 200,
+            "elapsed_seconds": 4.536,
+            "answer": "Срочно изготовить листовки формата LF-A5 можно за **6 часов**. Это указано в документе *03_Сроки_изготовления.docx* (чанк 1).",
+            "tool_called": true,
+            "server_elapsed_seconds": 4.534,
+            "retrieved_chunks": 3,
+            "included_chunks": 1,
+            "excluded_chunks": 2,
+            "sources": [
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.7007,
+                    "relevance": "relevant",
+                    "reason": "Документ указывает, что срочный срок изготовления листовок LF-A5 составляет 6 часов.",
+                    "included_in_context": true
+                },
+                {
+                    "source": "01_Каталог.docx",
+                    "chunk": 1,
+                    "score": 0.5404,
+                    "relevance": "irrelevant",
+                    "reason": "Документ не содержит информации о времени изготовления листовок LF-A5.",
+                    "included_in_context": false
+                },
+                {
+                    "source": "02_Требования_к_макетам.docx",
+                    "chunk": 1,
+                    "score": 0.5119,
+                    "relevance": "irrelevant",
+                    "reason": "Документ описывает требования к макетам, но не содержит информации о времени изготовления листовки LF-A5.",
+                    "included_in_context": false
+                }
+            ]
+        },
+        {
+            "question": "Сколько дней бесплатно хранится готовый заказ?",
+            "expected_answer": "14 календарных дней",
+            "mode": "rag",
+            "status_code": 200,
+            "elapsed_seconds": 1.968,
+            "answer": "Готовые заказы бесплатно хранятся на складе в течение **14 календарных дней**. Это указано в документе *04_Получение_заказов.docx*, чанк 1.",
+            "tool_called": true,
+            "server_elapsed_seconds": 1.966,
+            "retrieved_chunks": 3,
+            "included_chunks": 3,
+            "excluded_chunks": 0,
+            "sources": [
+                {
+                    "source": "04_Получение_заказов.docx",
+                    "chunk": 1,
+                    "score": 0.5305,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.4824,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "05_Регламент_качества.docx",
+                    "chunk": 1,
+                    "score": 0.4385,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                }
+            ]
+        },
+        {
+            "question": "Сколько дней бесплатно хранится готовый заказ?",
+            "expected_answer": "14 календарных дней",
+            "mode": "crag",
+            "status_code": 200,
+            "elapsed_seconds": 4.617,
+            "answer": "Готовые заказы бесплатно хранятся на складе в течение **14 календарных дней** (информация из документа *04_Получение_заказов.docx*, чанк 1).",
+            "tool_called": true,
+            "server_elapsed_seconds": 4.615,
+            "retrieved_chunks": 3,
+            "included_chunks": 1,
+            "excluded_chunks": 2,
+            "sources": [
+                {
+                    "source": "04_Получение_заказов.docx",
+                    "chunk": 1,
+                    "score": 0.5305,
+                    "relevance": "relevant",
+                    "reason": "Документ указывает, что готовые заказы бесплатно хранятся на складе в течение 14 календарных дней.",
+                    "included_in_context": true
+                },
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.4824,
+                    "relevance": "irrelevant",
+                    "reason": "Документ описывает сроки изготовления заказов, но не содержит информации о бесплатном хранении готового заказа.",
+                    "included_in_context": false
+                },
+                {
+                    "source": "05_Регламент_качества.docx",
+                    "chunk": 1,
+                    "score": 0.4385,
+                    "relevance": "irrelevant",
+                    "reason": "Документ не содержит информации о сроке бесплатного хранения готового заказа.",
+                    "included_in_context": false
+                }
+            ]
+        },
+        {
+            "question": "В течение какого срока можно подать претензию по качеству?",
+            "expected_answer": "7 календарных дней",
+            "mode": "rag",
+            "status_code": 200,
+            "elapsed_seconds": 2.143,
+            "answer": "Согласно документу **05_Регламент_качества.docx**, чанк 1, заказчик может направить обращение по качеству в течение **7 календарных дней** после получения заказа.",
+            "tool_called": true,
+            "server_elapsed_seconds": 2.14,
+            "retrieved_chunks": 3,
+            "included_chunks": 3,
+            "excluded_chunks": 0,
+            "sources": [
+                {
+                    "source": "05_Регламент_качества.docx",
+                    "chunk": 1,
+                    "score": 0.6456,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.5442,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "04_Получение_заказов.docx",
+                    "chunk": 1,
+                    "score": 0.5155,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                }
+            ]
+        },
+        {
+            "question": "В течение какого срока можно подать претензию по качеству?",
+            "expected_answer": "7 календарных дней",
+            "mode": "crag",
+            "status_code": 200,
+            "elapsed_seconds": 4.595,
+            "answer": "Согласно документу **05_Регламент_качества.docx**, чанк 1, заказчик может направить обращение по качеству в течение **7 календарных дней** после получения заказа.",
+            "tool_called": true,
+            "server_elapsed_seconds": 4.593,
+            "retrieved_chunks": 3,
+            "included_chunks": 1,
+            "excluded_chunks": 2,
+            "sources": [
+                {
+                    "source": "05_Регламент_качества.docx",
+                    "chunk": 1,
+                    "score": 0.6456,
+                    "relevance": "relevant",
+                    "reason": "Документ указывает, что обращение можно направить в течение 7 календарных дней после получения заказа.",
+                    "included_in_context": true
+                },
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.5442,
+                    "relevance": "irrelevant",
+                    "reason": "Документ описывает сроки изготовления, но не содержит информации о сроке подачи претензии по качеству.",
+                    "included_in_context": false
+                },
+                {
+                    "source": "04_Получение_заказов.docx",
+                    "chunk": 1,
+                    "score": 0.5155,
+                    "relevance": "irrelevant",
+                    "reason": "Документ не содержит информации о сроке подачи претензии по качеству.",
+                    "included_in_context": false
+                }
+            ]
+        },
+        {
+            "question": "Какой размер заработной платы у директора типографии?",
+            "expected_answer": "Недостаточно информации",
+            "mode": "rag",
+            "status_code": 200,
+            "elapsed_seconds": 1.484,
+            "answer": "В предоставленных документах нет информации о размере заработной платы директора типографии «ПринтЛаб».",
+            "tool_called": true,
+            "server_elapsed_seconds": 1.482,
+            "retrieved_chunks": 3,
+            "included_chunks": 3,
+            "excluded_chunks": 0,
+            "sources": [
+                {
+                    "source": "01_Каталог.docx",
+                    "chunk": 1,
+                    "score": 0.3223,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "02_Требования_к_макетам.docx",
+                    "chunk": 1,
+                    "score": 0.3142,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                },
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.2925,
+                    "relevance": null,
+                    "reason": null,
+                    "included_in_context": true
+                }
+            ]
+        },
+        {
+            "question": "Какой размер заработной платы у директора типографии?",
+            "expected_answer": "Недостаточно информации",
+            "mode": "crag",
+            "status_code": 200,
+            "elapsed_seconds": 3.78,
+            "answer": "В документах типографии «ПринтЛаб» недостаточно информации для ответа на данный вопрос.",
+            "tool_called": true,
+            "server_elapsed_seconds": 3.778,
+            "retrieved_chunks": 3,
+            "included_chunks": 0,
+            "excluded_chunks": 3,
+            "sources": [
+                {
+                    "source": "01_Каталог.docx",
+                    "chunk": 1,
+                    "score": 0.3223,
+                    "relevance": "irrelevant",
+                    "reason": "Документ не содержит информации о размере заработной платы у директора типографии.",
+                    "included_in_context": false
+                },
+                {
+                    "source": "02_Требования_к_макетам.docx",
+                    "chunk": 1,
+                    "score": 0.3142,
+                    "relevance": "irrelevant",
+                    "reason": "Документ описывает требования к макетам для печати, но не содержит информации о размере заработной платы у директора типографии.",
+                    "included_in_context": false
+                },
+                {
+                    "source": "03_Сроки_изготовления.docx",
+                    "chunk": 1,
+                    "score": 0.2925,
+                    "relevance": "irrelevant",
+                    "reason": "Документ содержит информацию о сроках изготовления, но не содержит информации о размере заработной платы у директора типографии.",
+                    "included_in_context": false
+                }
+            ]
+        }
+    ]
+}
