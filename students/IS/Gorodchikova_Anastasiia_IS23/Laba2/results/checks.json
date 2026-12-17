@@ -1,0 +1,191 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "product_code": "KT-204",
+      "name": "Чайник"
+    },
+    {
+      "id": 2,
+      "product_code": "11223344",
+      "name": "Наушники"
+    },
+    {
+      "id": 3,
+      "product_code": "MS-105",
+      "name": "Компьютерная мышь"
+    },
+    {
+      "id": 4,
+      "product_code": "KB-301",
+      "name": "Клавиатура"
+    },
+    {
+      "id": 5,
+      "product_code": "00125",
+      "name": "Монитор"
+    }
+  ],
+  "list": {
+    "request": "GET /reviews",
+    "status": 200,
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "reviews": [
+    {
+      "scenario": 1,
+      "request": "GET /reviews/1",
+      "status": 200,
+      "body": {
+        "category": "quality",
+        "summary": "Звук наушников отличный.",
+        "product_code": "11223344",
+        "rating_text": "5 из 5",
+        "usage_period": "один месяц",
+        "details": null,
+        "id": 1,
+        "created_at": "2026-12-17T10:59:08.023777+07:00",
+        "message": "Пользуюсь наушниками 11223344 один месяц. Звук отличный, ставлю 5 из 5.",
+        "product_id": 2,
+        "match_status": "matched"
+      }
+    },
+    {
+      "scenario": 2,
+      "request": "GET /reviews/3",
+      "status": 200,
+      "body": {
+        "category": "quality",
+        "summary": "У мыши перестало работать колесико.",
+        "product_code": null,
+        "rating_text": null,
+        "usage_period": "три недели",
+        "details": null,
+        "id": 3,
+        "created_at": "2026-12-17T11:35:18.393541+07:00",
+        "message": "Через три недели у мышки перестало работать колёсико.",
+        "product_id": null,
+        "match_status": "not_provided"
+      }
+    },
+    {
+      "scenario": 3,
+      "request": "GET /reviews/4",
+      "status": 200,
+      "body": {
+        "category": "quality",
+        "summary": "Наушники хрипят.",
+        "product_code": "ZZ-999",
+        "rating_text": "2 из 5",
+        "usage_period": null,
+        "details": null,
+        "id": 4,
+        "created_at": "2026-12-17T11:35:19.306307+07:00",
+        "message": "Наушники ZZ-999 хрипят. Ставлю 2 из 5.",
+        "product_id": null,
+        "match_status": "not_found"
+      }
+    },
+    {
+      "scenario": 4,
+      "request": "GET /reviews/2",
+      "status": 200,
+      "body": {
+        "category": "packaging",
+        "summary": "Коробка клавиатуры пришла в мятой форме.",
+        "product_code": "KB-301",
+        "rating_text": "3 из 5",
+        "usage_period": null,
+        "details": "мятая коробка",
+        "id": 2,
+        "created_at": "2026-12-17T11:23:14.839824+07:00",
+        "message": "Клавиатура KB-301 пришла в мятой коробке. Ставлю 3 из 5.",
+        "product_id": 4,
+        "match_status": "matched"
+      }
+    },
+    {
+      "scenario": 5,
+      "request": "GET /reviews/5",
+      "status": 200,
+      "body": {
+        "category": "other",
+        "summary": "Спасибо продавцу за консультацию.",
+        "product_code": null,
+        "rating_text": null,
+        "usage_period": null,
+        "details": null,
+        "id": 5,
+        "created_at": "2026-12-17T11:35:20.184450+07:00",
+        "message": "Спасибо продавцу за консультацию.",
+        "product_id": null,
+        "match_status": "not_provided"
+      }
+    }
+  ],
+  "errors": [
+    {
+      "request": "GET /reviews/999",
+      "status": 404,
+      "body": {
+        "detail": {
+          "code": "review_not_found",
+          "message": "Отзыв не найден"
+        }
+      }
+    },
+    {
+      "request": "GET /reviews/abc",
+      "status": 422,
+      "body": {
+        "detail": {
+          "code": "invalid_id",
+          "message": "ID отзыва должен быть целым числом."
+        }
+      }
+    },
+    {
+      "request": "POST /reviews",
+      "input": {},
+      "status": 422,
+      "body": {
+        "detail": {
+          "code": "invalid_message",
+          "message": "Передайте одно поле message с непустым текстом отзыва."
+        }
+      }
+    },
+    {
+      "request": "POST /reviews",
+      "input": {
+        "message": "    "
+      },
+      "status": 422,
+      "body": {
+        "detail": {
+          "code": "invalid_message",
+          "message": "Передайте одно поле message с непустым текстом отзыва."
+        }
+      }
+    },
+    {
+      "request": "POST /reviews",
+      "input": {
+        "message": 123
+      },
+      "status": 422,
+      "body": {
+        "detail": {
+          "code": "invalid_message",
+          "message": "Передайте одно поле message с непустым текстом отзыва."
+        }
+      }
+    }
+  ]
+}
