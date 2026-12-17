@@ -1,0 +1,16 @@
+services:
+  ollama_lab3:
+    image: ollama/ollama:latest
+    container_name: ollama_lab3
+    networks:
+      - lab3
+    ports:
+      - "127.0.0.1:11436:11434"
+    volumes:
+      - ollama_data_lab3:/root/.ollama
+
+volumes:
+  ollama_data_lab3: {}
+
+networks:
+  lab3:

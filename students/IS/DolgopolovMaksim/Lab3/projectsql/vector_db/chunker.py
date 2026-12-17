@@ -2,13 +2,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from transformers import AutoTokenizer 
+from config import BASE_DIR
 
 if __name__ == "__main__" and __package__ is None:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from vector_db.parser import ParsedDocument, parse_docx
-
-BASE_DIR = Path(__file__).resolve().parent
+from vector_db.parser import ParsedDocument, parse_docxS
 
 DOCS_DIR = BASE_DIR / "docs"
 TEMP_DIR = BASE_DIR / "docs" / "temp"
