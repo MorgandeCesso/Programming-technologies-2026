@@ -1,0 +1,12 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+screens.docx
+~$*
