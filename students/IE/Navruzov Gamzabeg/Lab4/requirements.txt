@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pydantic
+python-dotenv
+sqlalchemy
+qdrant-client
+numpy
+langchain
+langgraph
+langchain-openai
+langchain-core
+httpx
+pytest
