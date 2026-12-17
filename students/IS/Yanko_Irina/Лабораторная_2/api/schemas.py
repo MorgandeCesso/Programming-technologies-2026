@@ -19,7 +19,6 @@ class MessageIn(BaseModel):
 
 
 class Extraction(BaseModel):
-    """Схема ответа модели."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
