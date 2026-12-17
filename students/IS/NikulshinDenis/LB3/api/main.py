@@ -1,27 +1,33 @@
 import logging
 
 from fastapi import FastAPI, HTTPException
+from openai import (
+    APIConnectionError,
+    APITimeoutError,
+    APIStatusError
+)
 
 from api.schemas import (
     QuestionRequest,
-    RAGResponse,
-    SQLResponse
+    AssistantResponse
 )
 
 from logic.rag import ask_rag
-from logic.text_to_sql import ask_sql
 
 
 logger = logging.getLogger(__name__)
 
 
 app = FastAPI(
-    title="URPT RAG System",
+    title="Equipment Service Assistant",
     description=(
-        "Интеллектуальная система поиска "
-        "и анализа данных оборудования УРПТ"
+        "Интеллектуальный помощник специалиста "
+        "по техническому обслуживанию "
+        "шахтного оборудования. "
+        "Поддерживает методы RAG и CRAG. "
+        "Использует учебную базу знаний."
     ),
-    version="1.0.0"
+    version="2.0.0"
 )
 
 
@@ -31,42 +37,58 @@ def health():
 
 
 @app.post(
-    "/rag",
-    response_model=RAGResponse,
-    tags=["Classical RAG"]
+    "/assistant/ask",
+    response_model=AssistantResponse,
+    tags=["Assistant"],
+    summary="Запрос к интеллектуальному помощнику"
 )
-def rag_endpoint(request: QuestionRequest):
+def ask_endpoint(request: QuestionRequest):
     try:
-        return ask_rag(request.question)
-
-    except Exception:
-        logger.exception("RAG error")
-
-        raise HTTPException(
-            status_code=500,
-            detail="Ошибка обработки RAG-запроса"
+        return ask_rag(
+            question=request.question,
+            mode=request.mode
         )
 
+    except APITimeoutError:
+        logger.exception("LLM timeout")
 
-@app.post(
-    "/text-to-sql",
-    response_model=SQLResponse,
-    tags=["Text-to-SQL"]
-)
-def sql_endpoint(request: QuestionRequest):
-    try:
-        return ask_sql(request.question)
+        raise HTTPException(
+            status_code=504,
+            detail="Превышено время ожидания модели"
+        )
+
+    except APIConnectionError:
+        logger.exception("LLM connection error")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Языковая модель недоступна"
+        )
+
+    except APIStatusError as exc:
+        logger.exception("LLM API error")
+
+        status_code = (
+            503 if exc.status_code == 503 else 502
+        )
+
+        raise HTTPException(
+            status_code=status_code,
+            detail="Ошибка сервера языковой модели"
+        )
 
     except ValueError:
+        logger.exception("Invalid model response")
+
         raise HTTPException(
-            status_code=400,
-            detail="SQL-запрос отклонён"
+            status_code=502,
+            detail="Некорректный ответ модели"
         )
 
     except Exception:
-        logger.exception("Text-to-SQL error")
+        logger.exception("Assistant error")
 
         raise HTTPException(
             status_code=500,
-            detail="Ошибка обработки SQL-запроса"
+            detail="Внутренняя ошибка сервиса"
         )

@@ -1,5 +1,6 @@
 from config import DOCS_DIR
 from db.connection import get_connection
+from logic.parser import parse_document
 from logic.embeddings import split_text, embed_passages
 
 
@@ -7,13 +8,16 @@ def main():
     total_documents = 0
     total_chunks = 0
 
+    paths = sorted(DOCS_DIR.glob("*.docx"))
+
+    if not paths:
+        raise RuntimeError("No Word documents found")
+
     with get_connection() as conn:
         with conn.cursor() as cur:
 
-            for path in sorted(DOCS_DIR.glob("*.txt")):
-                text = path.read_text(
-                    encoding="utf-8-sig"
-                ).strip()
+            for path in paths:
+                text = parse_document(path)
 
                 if not text:
                     continue
