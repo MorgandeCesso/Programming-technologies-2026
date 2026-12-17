@@ -1,45 +1,37 @@
 from fastapi import FastAPI, HTTPException
-from langgraph.errors import GraphRecursionError
-from openai import APIConnectionError, APIError, APITimeoutError
-from pydantic import BaseModel
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
-from agent import ask_agent, build_agent
+from api.controller import router
 
-
-app = FastAPI(title="Начисление за комнату в общежитии")
-_agent = None
-
-
-class MessageIn(BaseModel):
-    message: str
+app = FastAPI(
+    title="Начисление за комнату в общежитии",
+    description="LangChain-агент. Модель сама выбирает поиск по правилам, чтение тарифа или расчёт.",
+)
+app.include_router(router)
 
 
-def error(status_code, code, description):
-    raise HTTPException(
-        status_code=status_code,
-        detail={"error": code, "description": description},
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.exception_handler(HTTPException)
+async def http_error(_, exc: HTTPException):
+    if isinstance(exc.detail, dict) and "code" in exc.detail:
+        body = exc.detail
+    else:
+        body = {"code": "error", "detail": str(exc.detail)}
+    return JSONResponse(status_code=exc.status_code, content=body)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_, exc: RequestValidationError):
+    parts = []
+    for err in exc.errors():
+        loc = ".".join(str(item) for item in err.get("loc", []) if item != "body")
+        parts.append(f"{loc}: {err.get('msg')}" if loc else err.get("msg", ""))
+    return JSONResponse(
+        status_code=422,
+        content={"code": "invalid_request", "detail": "; ".join(parts) or "Некорректное тело запроса"},
     )
-
-
-def get_agent():
-    global _agent
-    if _agent is None:
-        _agent = build_agent()
-    return _agent
-
-
-@app.post("/charges/ask")
-def ask(body: MessageIn):
-    message = body.message.strip()
-    if message == "":
-        error(400, "empty_message", "Сообщение пустое")
-    try:
-        return ask_agent(get_agent(), message)
-    except GraphRecursionError:
-        error(502, "step_limit", "Достигнут лимит шагов агента")
-    except APITimeoutError:
-        error(504, "model_timeout", "Модель не ответила за 120 секунд")
-    except APIConnectionError:
-        error(503, "model_unavailable", "Сервер модели недоступен")
-    except APIError:
-        error(502, "model_error", "Ошибка обращения к модели")

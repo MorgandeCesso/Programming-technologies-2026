@@ -1,6 +1,6 @@
 import json
 
-from agent import charge, search_rules, tariff
+from ai.tools import charge, search_documents, tariff
 
 
 def show(title, raw):
@@ -9,11 +9,11 @@ def show(title, raw):
 
 
 if __name__ == "__main__":
-    show("Тариф ХВ", tariff.invoke({"service_code": "ХВ"}))
-    show("Неизвестный код", tariff.invoke({"service_code": "АА"}))
-    show("Пустой код", tariff.invoke({"service_code": "  "}))
-    show("Правила: пеня", search_rules.invoke({"query": "когда начисляется пеня"}))
-    show("Правила: парковка", search_rules.invoke({"query": "входит ли парковка"}))
-    show("Правила: пустой запрос", search_rules.invoke({"query": "  "}))
+    show("Тариф ХВ", tariff.invoke({"code": "ХВ"}))
+    show("Неизвестный код", tariff.invoke({"code": "АА"}))
+    show("Пустой код", tariff.invoke({"code": "  "}))
+    show("Документы: пеня", search_documents.invoke({"query": "когда начисляется пеня"}))
+    show("Документы: парковка", search_documents.invoke({"query": "входит ли парковка"}))
+    show("Документы: пустой запрос", search_documents.invoke({"query": "  "}))
     show("Сумма 8 м³ по цене 54.70", charge.invoke({"price": 54.70, "quantity": 8}))
     show("Нулевая цена", charge.invoke({"price": 0, "quantity": 8}))
