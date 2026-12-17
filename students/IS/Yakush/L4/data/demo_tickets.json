@@ -1,0 +1,177 @@
+{
+  "_note": "СИНТЕТИЧЕСКИЕ данные для демонстрации: вымышлены, устройства — как на стенде (R1–R3). Заменяются настоящими результатами анализа от Diagnostics.",
+  "synthetic": true,
+  "tickets": [
+    {
+      "event_id": "evt-1001",
+      "host": "R2",
+      "interface": "vlan12-R1",
+      "trigger_name": "Interface vlan12-R1: Link down",
+      "occurred_at": "2026-11-12T08:14:15Z",
+      "verdict": "failure",
+      "title": "Interface vlan12-R1: Link down",
+      "body": "Событие: Interface vlan12-R1: Link down\nУстройство: R2\nИтог анализа: Отказ\nВероятные причины:\n1. Обрыв или повреждение кабельной линии (оценка 0.90)\n   — порт vlan12-R1: состояние «не работает»\n   — сосед OSPF 10.255.255.1: Down\n   — журнал: vlan12-R1 link down\n   — ранее: Действия сторонних организаций: случаев 2\n2. Отказ модуля SFP или порта (оценка 0.50)\n   — порт vlan12-R1: состояние «не работает»\nПроверки:\n- Осмотреть кабель и кросс на маршруте\n- Измерить затухание линии",
+      "confidence": 0.9,
+      "data_sufficient": true,
+      "trace": [
+        {
+          "tools": [
+            "metrics",
+            "ospf"
+          ],
+          "reason": "начальный набор для класса события «port_link»",
+          "new_facts": [
+            "порт vlan12-R1: состояние «не работает»",
+            "сосед OSPF 10.255.255.1: Down"
+          ],
+          "failed": [],
+          "hypotheses": [
+            {
+              "title": "Обрыв или повреждение кабельной линии",
+              "score": 0.77
+            },
+            {
+              "title": "Отказ модуля SFP или порта",
+              "score": 0.5
+            }
+          ],
+          "change": "гипотезы: «Обрыв или повреждение кабельной линии» 0.77, «Отказ модуля SFP или порта» 0.50"
+        },
+        {
+          "tools": [
+            "ретроспектива"
+          ],
+          "reason": "поиск похожих случаев по полям события и по смыслу описаний работ",
+          "new_facts": [
+            "найдено похожих случаев: 2, из них только по смыслу: 1"
+          ],
+          "failed": [],
+          "hypotheses": [
+            {
+              "title": "Обрыв или повреждение кабельной линии",
+              "score": 0.87
+            },
+            {
+              "title": "Отказ модуля SFP или порта",
+              "score": 0.5
+            }
+          ],
+          "change": "«Обрыв или повреждение кабельной линии» 0.77 → 0.87"
+        },
+        {
+          "tools": [
+            "syslog"
+          ],
+          "reason": "у гипотезы «Обрыв или повреждение кабельной линии» нет ключевого признака; нужно узнать: syslog_link_down",
+          "new_facts": [
+            "журнал: vlan12-R1 link down"
+          ],
+          "failed": [],
+          "hypotheses": [
+            {
+              "title": "Обрыв или повреждение кабельной линии",
+              "score": 0.9
+            },
+            {
+              "title": "Отказ модуля SFP или порта",
+              "score": 0.5
+            }
+          ],
+          "change": "«Обрыв или повреждение кабельной линии» 0.87 → 0.90"
+        },
+        {
+          "tools": [],
+          "reason": "анализ завершён",
+          "new_facts": [],
+          "failed": [],
+          "hypotheses": [],
+          "change": "дополнительные данные не нужны"
+        }
+      ]
+    },
+    {
+      "event_id": "evt-1002",
+      "host": "R2",
+      "interface": "vlan12-R1",
+      "trigger_name": "OSPF neighbor 10.255.255.1 down",
+      "occurred_at": "2026-11-12T08:14:20Z",
+      "verdict": "failure",
+      "title": "OSPF neighbor 10.255.255.1 down",
+      "body": "Событие: OSPF neighbor 10.255.255.1 down\nУстройство: R2",
+      "confidence": 0.9,
+      "data_sufficient": true,
+      "trace": []
+    },
+    {
+      "event_id": "evt-1010",
+      "host": "R1",
+      "interface": "ether3",
+      "trigger_name": "Interface ether3: High error rate",
+      "occurred_at": "2026-11-13T11:01:50Z",
+      "verdict": "warning",
+      "title": "Interface ether3: High error rate",
+      "body": "Событие: Interface ether3: High error rate\nУстройство: R1\nИтог анализа: Предупреждение\nВероятные причины:\n1. Деградация линии или порта (оценка 0.70)\n   — порт ether3: ошибки выросли с 12 до 340\nПроверки:\n- Проверить разъёмы и патч-корд\n- Запланировать замену патч-корда или модуля\nЧем может закончиться: Рост ошибок обычно заканчивается потерей связи на порту.",
+      "confidence": 0.7,
+      "data_sufficient": true,
+      "trace": [
+        {
+          "tools": [
+            "metrics"
+          ],
+          "reason": "начальный набор для класса события «port_quality»",
+          "new_facts": [
+            "порт ether3: ошибки выросли с 12 до 340"
+          ],
+          "failed": [],
+          "hypotheses": [
+            {
+              "title": "Деградация линии или порта",
+              "score": 0.7
+            }
+          ],
+          "change": "гипотезы: «Деградация линии или порта» 0.70"
+        },
+        {
+          "tools": [],
+          "reason": "анализ завершён",
+          "new_facts": [],
+          "failed": [],
+          "hypotheses": [],
+          "change": "дополнительные данные не нужны"
+        }
+      ]
+    },
+    {
+      "event_id": "evt-1021",
+      "host": "R3",
+      "interface": "ether5",
+      "trigger_name": "Interface ether5: Link down",
+      "occurred_at": "2026-11-14T09:30:45Z",
+      "verdict": "normal",
+      "title": "Interface ether5: Link down",
+      "body": "Событие: Interface ether5: Link down\nУстройство: R3\nИтог анализа: Штатная работа\nВероятные причины:\n1. Порт выключен администратором (оценка 0.90)\n   — порт ether5 выключен администратором\n   — журнал: interface set ether5 disabled=yes\nРекомендация: Исключить порт из наблюдения или перенести событие на время работ.",
+      "confidence": 0.9,
+      "data_sufficient": true,
+      "trace": []
+    },
+    {
+      "event_id": "evt-1030",
+      "host": "R2",
+      "interface": null,
+      "trigger_name": "No SNMP data collection",
+      "occurred_at": "2026-11-15T07:48:24Z",
+      "verdict": "warning",
+      "title": "No SNMP data collection",
+      "body": "Событие: No SNMP data collection\nУстройство: R2\nИтог анализа: Предупреждение\nДанных недостаточно для уверенного вывода.\nНе удалось собрать:\n- metrics: Zabbix не вернул данные за период\n- syslog: журнал недоступен",
+      "confidence": 0.3,
+      "data_sufficient": false,
+      "trace": []
+    }
+  ],
+  "resolutions": [
+    {
+      "event_id": "evt-1021",
+      "resolved_at": "2026-11-14T09:40:00Z"
+    }
+  ]
+}

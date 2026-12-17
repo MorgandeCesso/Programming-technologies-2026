@@ -1,0 +1,60 @@
+version: draft-0.1
+
+rules:
+  - id: admin_disabled
+    title: Порт выключен администратором
+    verdict: normal
+    base_score: 0.9
+    require_all:
+      - port_admin_down
+    advice: Исключить порт из наблюдения или перенести событие на время плановых работ.
+
+  - id: cable_or_line_break
+    title: Обрыв или повреждение кабельной линии
+    code: cable/break
+    verdict: failure
+    base_score: 0.55
+    require_all:
+      - port_oper_down
+    exclude_if:
+      - port_admin_down
+    boost_if:
+      ospf_neighbor_down: 0.15
+      syslog_link_down: 0.1
+      ping_failed: 0.05
+      alt_path_ok: 0.05
+    checks:
+      - Осмотреть кабель и кросс на маршруте
+      - Измерить затухание линии
+
+  - id: sfp_or_port_failure
+    title: Отказ модуля SFP или порта
+    code: sfp/no_signal
+    verdict: failure
+    base_score: 0.45
+    require_all:
+      - port_oper_down
+    exclude_if:
+      - port_admin_down
+    boost_if:
+      syslog_link_down: 0.05
+      ping_failed: 0.05
+    checks:
+      - Проверить оптический уровень и состояние модуля SFP
+      - Проверить порт на коммутаторе или маршрутизаторе
+
+  - id: port_errors_growth
+    title: Деградация линии или порта (рост ошибок)
+    code: port/errors
+    verdict: warning
+    base_score: 0.65
+    require_all:
+      - errors_growing
+    exclude_if:
+      - port_admin_down
+    boost_if:
+      packet_loss: 0.15
+    checks:
+      - Проверить разъёмы и патч-корд
+      - Запланировать замену патч-корда или модуля SFP
+    forecast: Рост ошибок обычно заканчивается потерей связи на порту.
