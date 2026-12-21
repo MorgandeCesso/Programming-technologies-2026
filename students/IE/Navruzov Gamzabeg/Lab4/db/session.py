@@ -1,175 +1,119 @@
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from config import DATABASE_URL
-from db.models import Base, DocumentTemplate, RecognizedDocument
+from config import DB_PATH
+from db.models import Base, ProcessedDocument
+
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
+    f"sqlite:///{DB_PATH}",
+    connect_args={"check_same_thread": False},
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
-
-SEED_TEMPLATES = [
-    DocumentTemplate(
-        code="TPL-PAS-01",
-        doc_type="Паспорт иностранного гражданина",
-        required_fields="ФИО (кириллица/латиница), Серия/Номер, Дата рождения, Дата выдачи, Срок действия, Гражданство, MRZ",
-        validation_rule="Серия/Номер: ^[A-Z0-9]{6,12}$; проверка контрольной суммы MRZ",
-        analysis_mode="OCR + Llama 3.2 (при сбое MRZ -> LLaVA 7B)",
-        as_is_minutes=7.5,
-        to_be_minutes=1.5,
-        sla_minutes=2.0,
-    ),
-    DocumentTemplate(
-        code="TPL-MIG-02",
-        doc_type="Миграционная карта",
-        required_fields="Серия, Номер, Дата въезда, Срок пребывания до, Цель визита",
-        validation_rule="Серия: ^\\d{4}$; Номер: ^\\d{7}$; Дата: ДД.ММ.ГГГГ",
-        analysis_mode="OCR + Llama 3.2",
-        as_is_minutes=5.0,
-        to_be_minutes=1.0,
-        sla_minutes=1.5,
-    ),
-    DocumentTemplate(
-        code="TPL-PAT-03",
-        doc_type="Патент / Разрешение на работу",
-        required_fields="Серия/Номер патента, ИНН, Регион действия, Дата выдачи, Должность",
-        validation_rule="ИНН: ^\\d{12}$; Регион: Красноярский край",
-        analysis_mode="Vision (LLaVA 7B)",
-        as_is_minutes=9.0,
-        to_be_minutes=2.2,
-        sla_minutes=3.0,
-    ),
-    DocumentTemplate(
-        code="TPL-REG-04",
-        doc_type="Уведомление о прибытии / Регистрация",
-        required_fields="Адрес пребывания в г. Норильск, Принимающая сторона, ИНН/ОГРН организации, Срок регистрации, Подпись и печать",
-        validation_rule="ИНН юр. лица: ^\\d{10}$; наличие печати и подписи",
-        analysis_mode="OCR + LLaVA 7B (проверка печати)",
-        as_is_minutes=8.0,
-        to_be_minutes=1.8,
-        sla_minutes=2.5,
-    ),
-    DocumentTemplate(
-        code="TPL-LST-05",
-        doc_type="Списки командированных (табличный PDF/DOCX)",
-        required_fields="№ п/п, ФИО, Гражданство, Номер документа, Подразделение ЗФ, Даты командировки",
-        validation_rule="Табличная целостность, непустые поля ФИО и номера документа",
-        analysis_mode="Прямое чтение таблиц + Llama 3.2 JSON-mode",
-        as_is_minutes=22.0,
-        to_be_minutes=3.5,
-        sla_minutes=5.0,
-    ),
-]
-
-
 SEED_DOCUMENTS = [
-    RecognizedDocument(
-        doc_id="DOC-2026-001",
-        template_code="TPL-PAS-01",
-        person_name="Каримов Азизбек Рустамович",
-        department="Рудник «Октябрьский»",
-        status="Verified",
-        analysis_mode_used="OCR + Llama 3.2",
-        ocr_confidence=0.96,
-        error_code=None,
-        processing_seconds=14,
-        folder_location="/archive_processed",
-        notes="Проверено оператором АУ, готово к выгрузке в АС «Учёт визитов».",
-    ),
-    RecognizedDocument(
-        doc_id="DOC-2026-002",
-        template_code="TPL-PAS-01",
-        person_name="Рахимов Дилшод Сафарович",
-        department="Надеждинский металлургический завод",
-        status="NeedsReview",
-        analysis_mode_used="OCR + Llama 3.2",
-        ocr_confidence=0.64,
-        error_code="DM-204",
-        processing_seconds=19,
-        folder_location="/incidents_failed",
-        notes="Блики на ламинации паспорта, зона MRZ подсвечена красным.",
-    ),
-    RecognizedDocument(
-        doc_id="DOC-2026-003",
-        template_code="TPL-PAT-03",
-        person_name="Ахмедов Бахтиёр Нуруллоевич",
-        department="Талнахская обогатительная фабрика",
-        status="NeedsReview",
-        analysis_mode_used="Vision (LLaVA 7B)",
-        ocr_confidence=0.81,
-        error_code="DM-209",
-        processing_seconds=28,
-        folder_location="/inbox_scans",
-        notes="Извлечённый ИНН содержит 11 цифр вместо 12 (ошибка валидации по шаблону).",
-    ),
-    RecognizedDocument(
-        doc_id="DOC-2026-004",
-        template_code="TPL-REG-04",
-        person_name="Турсунов Шерзод Алишерович",
-        department="Медный завод",
-        status="Failed",
-        analysis_mode_used="OCR + LLaVA 7B",
-        ocr_confidence=0.0,
-        error_code="DM-105",
-        processing_seconds=6,
-        folder_location="/incidents_failed",
-        notes="Скан загружен с поворотом ~90 градусов, превышен предел автовыравнивания.",
-    ),
-    RecognizedDocument(
-        doc_id="DOC-2026-005",
-        template_code="TPL-MIG-02",
-        person_name="Исмоилов Фаррух Бобоевич",
-        department="Заполярная строительная компания",
-        status="Exported",
-        analysis_mode_used="OCR + Llama 3.2",
-        ocr_confidence=0.94,
-        error_code=None,
-        processing_seconds=11,
-        folder_location="/archive_processed",
-        notes="Подтверждено верификатором и отправлено HTTPS POST на шину 1С.",
-    ),
-    RecognizedDocument(
-        doc_id="DOC-2026-006",
-        template_code="TPL-LST-05",
-        person_name="Список подрядной бригады №14 (18 чел.)",
-        department="ГИВЦ / Административное управление",
-        status="Failed",
-        analysis_mode_used="OCR + Llama 3.2",
-        ocr_confidence=0.89,
-        error_code="DM-401",
-        processing_seconds=25,
-        folder_location="/inbox_scans",
-        notes="Попытка автоматического экспорта до нажатия кнопки «Подтвердить».",
-    ),
-    RecognizedDocument(
-        doc_id="DOC-2026-007",
-        template_code="TPL-PAT-03",
-        person_name="Юлдашев Жахонгир Мансурович",
-        department="Норильскникельремонт",
-        status="Failed",
-        analysis_mode_used="Vision (LLaVA 7B)",
-        ocr_confidence=0.0,
-        error_code="DM-302",
-        processing_seconds=120,
-        folder_location="/incidents_failed",
-        notes="Таймаут локального инференса Ollama при пиковой пакетной очереди.",
-    ),
+    {
+        "doc_code": "DOC-201",
+        "full_name": "Ахметов Ерлан Серикович",
+        "citizenship": "Казахстан",
+        "doc_type": "Паспорт иностранного гражданина",
+        "doc_number": "N11849201",
+        "template_name": "foreign_passport_kz",
+        "recognition_mode": "ocr_llama",
+        "issue_date": "2022-05-14",
+        "expiry_date": "2032-05-14",
+        "status": "exported",
+        "operator_name": "Соколова Е.А.",
+        "shift_date": "2026-12-20",
+        "notes": "Проверено оператором, успешно отправлено JSON POST в АС «Учёт визитов»",
+    },
+    {
+        "doc_code": "DOC-202",
+        "full_name": "Каримов Бахтиёр Рустамович",
+        "citizenship": "Узбекистан",
+        "doc_type": "Паспорт иностранного гражданина",
+        "doc_number": "FA4928173",
+        "template_name": "foreign_passport_uz",
+        "recognition_mode": "vision_llava",
+        "issue_date": "2023-03-10",
+        "expiry_date": "2033-03-10",
+        "status": "pending_verification",
+        "operator_name": "Соколова Е.А.",
+        "shift_date": "2026-12-21",
+        "notes": "Обработано через LLaVA из-за наложения штампа КПП, ожидает ручной верификации",
+    },
+    {
+        "doc_code": "DOC-203",
+        "full_name": "Петрович Марко",
+        "citizenship": "Сербия",
+        "doc_type": "Паспорт иностранного гражданина",
+        "doc_number": "014882910",
+        "template_name": "foreign_passport_eu",
+        "recognition_mode": "ocr_llama",
+        "issue_date": "2016-11-10",
+        "expiry_date": "2026-11-10",
+        "status": "verified",
+        "operator_name": "Морозов И.В.",
+        "shift_date": "2026-12-21",
+        "notes": "Поля сверены по скану, требует проверки срока действия перед экспортом в 1С",
+    },
+    {
+        "doc_code": "DOC-204",
+        "full_name": "Рахимов Фаррух Алишерович",
+        "citizenship": "Таджикистан",
+        "doc_type": "Миграционная карта",
+        "doc_number": "7726 441092",
+        "template_name": "migration_card",
+        "recognition_mode": "vision_llava",
+        "issue_date": "2026-12-01",
+        "expiry_date": "2027-03-01",
+        "status": "incident",
+        "operator_name": "Морозов И.В.",
+        "shift_date": "2026-12-21",
+        "notes": "Сильный перекос и обрезан нижний край скана, Watchdog переместил файл в директорию инцидентов",
+    },
+    {
+        "doc_code": "DOC-205",
+        "full_name": "Коваленко Дмитрий Александрович",
+        "citizenship": "Беларусь",
+        "doc_type": "Паспорт иностранного гражданина",
+        "doc_number": "MP3847291",
+        "template_name": "foreign_passport_by",
+        "recognition_mode": "ocr_llama",
+        "issue_date": "2017-01-10",
+        "expiry_date": "2027-01-10",
+        "status": "verified",
+        "operator_name": "Соколова Е.А.",
+        "shift_date": "2026-12-21",
+        "notes": "Верифицировано оператором, готово к проверке перед экспортом в АС «Учёт визитов»",
+    },
+    {
+        "doc_code": "DOC-206",
+        "full_name": "Чжан Вэй",
+        "citizenship": "Китай",
+        "doc_type": "Деловая виза",
+        "doc_number": "RU9920184",
+        "template_name": "business_visa",
+        "recognition_mode": "vision_llava",
+        "issue_date": "2026-09-01",
+        "expiry_date": "2027-08-31",
+        "status": "verified",
+        "operator_name": "Морозов И.В.",
+        "shift_date": "2026-12-20",
+        "notes": "Верифицировано, ожидает пакетной отправки JSON",
+    },
 ]
 
 
 def init_db() -> None:
-    """Создаёт таблицы в БД и заполняет начальными данными, если таблицы пусты."""
     Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        has_templates = db.scalar(select(DocumentTemplate.code).limit(1))
-        if not has_templates:
-            db.add_all(SEED_TEMPLATES)
+    db = SessionLocal()
+    try:
+        exists = db.scalar(select(ProcessedDocument.id).limit(1))
+        if exists is None:
+            for item in SEED_DOCUMENTS:
+                db.add(ProcessedDocument(**item))
             db.commit()
-
-        has_docs = db.scalar(select(RecognizedDocument.doc_id).limit(1))
-        if not has_docs:
-            db.add_all(SEED_DOCUMENTS)
-            db.commit()
+    finally:
+        db.close()
