@@ -1,10 +1,10 @@
 """Создать таблицы и добавить недостающие товары. Запуск из Laba2: python init_db.py."""
 
-from sqlalchemy import func, select
+from sqlalchemy import Connection, func, select
 from sqlalchemy.dialects.postgresql import insert
 
-from database import engine
-from models import Base, Product
+from db.connection import engine
+from db.models import Base, Product
 
 
 PRODUCTS = [
@@ -16,19 +16,21 @@ PRODUCTS = [
 ]
 
 
+def seed_products(connection: Connection) -> int:
+    """Добавить только отсутствующие товары и вернуть число новых записей."""
+    statement = (
+        insert(Product)
+        .values(PRODUCTS)
+        .on_conflict_do_nothing(index_elements=[Product.product_code])
+        .returning(Product.id)
+    )
+    return len(connection.execute(statement).all())
+
+
 def init_db() -> None:
-    # Создание таблиц и заполнение справочника выполняются в одной транзакции.
     with engine.begin() as connection:
         Base.metadata.create_all(connection)
-
-        # При повторном запуске сохраняем существующие товары без изменений.
-        statement = (
-            insert(Product)
-            .values(PRODUCTS)
-            .on_conflict_do_nothing(index_elements=[Product.product_code])
-            .returning(Product.id)
-        )
-        added = connection.execute(statement).all()
+        added = seed_products(connection)
         total = connection.scalar(select(func.count()).select_from(Product))
 
     print(f"Добавлено товаров: {len(added)}. Всего в справочнике: {total}.")

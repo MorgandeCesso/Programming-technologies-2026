@@ -22,9 +22,10 @@ with patch.dict(os.environ, {
     "LM_STUDIO_MODEL": "test",
     "LM_STUDIO_TIMEOUT": "5",
 }):
-    import llm
     import main
-    from models import Base, Product
+    from ai import llm
+    from api import controller
+    from db.models import Base, Product
 
 
 def model_reply(**changes):
@@ -51,7 +52,7 @@ class ReviewApiTests(unittest.TestCase):
             session.add(Product(id=7, name="Чайник", product_code="KT-204"))
             session.add(Product(id=8, name="Монитор", product_code="00125"))
             session.commit()
-        self.enterContext(patch.object(main, "engine", self.db))
+        self.enterContext(patch.object(controller, "engine", self.db))
         self.generate = self.enterContext(patch.object(llm.client.chat.completions, "create"))
         self.api = self.enterContext(TestClient(main.app, raise_server_exceptions=False))
 
@@ -112,6 +113,26 @@ class ReviewApiTests(unittest.TestCase):
         for field in ("product_code", "product_id", "usage_period", "details"):
             self.assertIsNone(row[field])
 
+    def test_code_is_not_a_fragment_of_another_code(self):
+        self.reply(model_reply(product_code="KT-204"))
+        row = self.post("Чайник KT-204-XL. Хороший звук.").json()
+        self.assertIsNone(row["product_id"])
+        self.assertIsNone(row["product_code"])
+        self.assertEqual(row["match_status"], "not_provided")
+
+    def test_exact_response_fields_and_categories(self):
+        for category in ("quality", "packaging", "usability", "other"):
+            with self.subTest(category=category):
+                self.reply(model_reply(category=category))
+                result = self.post("Чайник KT-204.")
+                self.assertEqual(result.status_code, 201)
+                self.assertEqual(result.json()["category"], category)
+                self.assertEqual(set(result.json()), {
+                    "category", "summary", "product_code", "rating_text",
+                    "usage_period", "details", "id", "created_at", "message",
+                    "product_id", "match_status",
+                })
+
     def test_no_code_or_rating(self):
         self.reply(model_reply(product_code=None, usage_period="месяц"))
         row = self.post("Пользуюсь монитором месяц. Хороший звук.").json()
@@ -152,7 +173,9 @@ class ReviewApiTests(unittest.TestCase):
 
     def test_invalid_model_output_is_not_saved(self):
         samples = [
-            "PRIVATE_TEST_DATA", "{}", None, model_reply(category="wrong"),
+            "PRIVATE_TEST_DATA", "{}", None, "[]", "null", model_reply(category="wrong"),
+            model_reply(details={"text": "Текст"}), model_reply(usage_period=" "),
+            json.dumps({k: v for k, v in json.loads(model_reply()).items() if k != "details"}),
             model_reply(summary="  "), model_reply(product_code=[]),
             model_reply(rating_text=5), model_reply(details="  "), model_reply(extra=1),
         ]
