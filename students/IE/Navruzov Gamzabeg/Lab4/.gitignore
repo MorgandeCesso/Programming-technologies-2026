@@ -1,0 +1,27 @@
+# Виртуальные окружения
+.venv/
+venv/
+
+# Кэш Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Переменные окружения и токены (LM Studio API token)
+.env
+!.env.example
+
+# Локальные БД и векторное хранилище (пересоздаются при запуске)
+data/visits.db
+data/qdrant_storage/
+*.db
+*.sqlite
+*.sqlite3
+
+# Редакторы и ОС
+.vscode/
+.idea/
+.zed/
+.DS_Store
+Thumbs.db
