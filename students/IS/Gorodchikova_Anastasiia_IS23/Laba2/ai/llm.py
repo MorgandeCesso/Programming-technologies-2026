@@ -1,6 +1,7 @@
 from openai import DefaultHttpxClient, OpenAI
 
 from ai.prompt import SYSTEM_PROMPT
+from api.schemas import ExtractedReview
 from config import API_KEY, BASE_URL, MODEL_NAME, TEMPERATURE, TIMEOUT
 
 if not BASE_URL or not MODEL_NAME or not API_KEY or TIMEOUT <= 0:
@@ -15,18 +16,18 @@ client = OpenAI(
 )
 
 
-def llm_response(message: str) -> str | None:
-    """Возвращает текст ответа локальной модели до разбора JSON."""
-    response = client.chat.completions.create(
+def llm_response(message: str) -> ExtractedReview | None:
+    """SDK передаёт JSON Schema в LM Studio и проверяет ответ через Pydantic."""
+    response = client.chat.completions.parse(
         model=MODEL_NAME,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": message},
         ],
+        response_format=ExtractedReview,
         temperature=TEMPERATURE,
         max_tokens=300,
     )
-    choices = getattr(response, "choices", None)
-    if not choices:
+    if not response.choices:
         return None
-    return getattr(getattr(choices[0], "message", None), "content", None)
+    return response.choices[0].message.parsed

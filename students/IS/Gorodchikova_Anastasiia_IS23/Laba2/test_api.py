@@ -3,8 +3,7 @@
 import json
 import os
 import unittest
-from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx2
 from fastapi.testclient import TestClient
@@ -53,12 +52,22 @@ class ReviewApiTests(unittest.TestCase):
             session.add(Product(id=8, name="Монитор", product_code="00125"))
             session.commit()
         self.enterContext(patch.object(controller, "engine", self.db))
-        self.generate = self.enterContext(patch.object(llm.client.chat.completions, "create"))
+        # Подменяем только HTTP-сервер. SDK сам строит схему и разбирает ответ.
+        self.generate = Mock()
+        http = self.enterContext(httpx2.Client(transport=httpx2.MockTransport(self.generate)))
+        self.enterContext(patch.object(llm, "client", llm.client.with_options(http_client=http)))
         self.api = self.enterContext(TestClient(main.app, raise_server_exceptions=False))
 
-    def reply(self, content):
-        answer = SimpleNamespace(message=SimpleNamespace(content=content))
-        self.generate.return_value = SimpleNamespace(choices=[answer])
+    def reply(self, content, *, finish="stop", refusal=None, empty=False):
+        choice = {
+            "index": 0,
+            "finish_reason": finish,
+            "message": {"role": "assistant", "content": content, "refusal": refusal},
+        }
+        self.generate.return_value = httpx2.Response(200, json={
+            "id": "test", "object": "chat.completion", "created": 1, "model": "test",
+            "choices": [] if empty else [choice],
+        })
 
     def post(self, message):
         return self.api.post("/reviews", json={"message": message})
@@ -85,9 +94,35 @@ class ReviewApiTests(unittest.TestCase):
         self.assertEqual(self.api.get("/reviews").json(), [row])
         self.assertEqual(self.api.get(f"/reviews/{row['id']}").json(), row)
         self.generate.assert_called_once()
-        messages = self.generate.call_args.kwargs["messages"]
+        messages = json.loads(self.generate.call_args.args[0].content)["messages"]
         self.assertEqual(messages[0]["role"], "system")
         self.assertEqual(messages[1], {"role": "user", "content": message})
+
+    def test_sdk_sends_strict_review_schema(self):
+        self.reply(model_reply())
+        self.assertEqual(self.post("Чайник KT-204.").status_code, 201)
+        request = self.generate.call_args.args[0]
+        self.assertEqual(request.url.path, "/v1/chat/completions")
+        fmt = json.loads(request.content)["response_format"]
+        self.assertEqual(fmt["type"], "json_schema")
+        schema = fmt["json_schema"]
+        self.assertIs(schema["strict"], True)
+        fields = schema["schema"]
+        self.assertIs(fields["additionalProperties"], False)
+        self.assertEqual(set(fields["required"]), {
+            "category", "summary", "product_code", "rating_text", "usage_period", "details",
+        })
+        self.assertEqual(set(fields["properties"]), set(fields["required"]))
+        self.assertEqual(fields["properties"]["category"]["enum"],
+                         ["quality", "packaging", "usability", "other"])
+
+    def test_unfinished_or_refused_response_is_not_saved(self):
+        for options in ({"finish": "length"}, {"finish": "content_filter"},
+                        {"refusal": "Отказ"}):
+            with self.subTest(options=options):
+                self.reply(model_reply(), **options)
+                self.assert_error(self.post("Текст"), 502, "invalid_model_response")
+        self.assertEqual(self.api.get("/reviews").json(), [])
 
     def test_leading_zeros(self):
         self.reply(model_reply(product_code="00125"))
@@ -183,7 +218,7 @@ class ReviewApiTests(unittest.TestCase):
             with self.subTest(content=content):
                 self.reply(content)
                 self.assert_error(self.post("Текст"), 502, "invalid_model_response")
-        self.generate.return_value = SimpleNamespace(choices=[])
+        self.reply(None, empty=True)
         self.assert_error(self.post("Текст"), 502, "invalid_model_response")
         self.assertEqual(self.api.get("/reviews").json(), [])
 

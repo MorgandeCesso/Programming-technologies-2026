@@ -1,6 +1,7 @@
-import json
 import re
 
+from openai import ContentFilterFinishReasonError, LengthFinishReasonError
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -45,18 +46,13 @@ def check_facts(data: ExtractedReview, message: str) -> ExtractedReview:
 
 
 def extract_review(message: str) -> ExtractedReview:
-    content = llm_response(message)
-    if not isinstance(content, str) or not content.strip():
-        raise InvalidModelResponse
-
     try:
-        # Парсинг JSON и проверка шести обязательных полей.
-        data = json.loads(content)
-        review = ExtractedReview.model_validate(data)
-    # JSONDecodeError и ValidationError наследуются от ValueError.
-    except (ValueError, RecursionError) as error:
+        review = llm_response(message)
+    except (ValidationError, LengthFinishReasonError, ContentFilterFinishReasonError) as error:
         raise InvalidModelResponse from error
 
+    if review is None:
+        raise InvalidModelResponse
     return check_facts(review, message)
 
 
