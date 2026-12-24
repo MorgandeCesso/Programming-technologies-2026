@@ -1,0 +1,11 @@
+[
+  {"id": 501, "category": "lighting", "status": "in_progress", "text": "Не горит фонарь у первой скамейки у северного входа в сквер.", "lat": 69.34904, "lon": 88.2011},
+  {"id": 502, "category": "lighting", "status": "assigned", "text": "Разбит плафон у южной калитки сквера.", "lat": 69.34881, "lon": 88.201},
+  {"id": 503, "category": "lighting", "status": "closed", "text": "Заменили лампу у входа в сквер.", "lat": 69.349, "lon": 88.201},
+  {"id": 504, "category": "public_space", "status": "assigned", "text": "Повреждено ограждение сквера.", "lat": 69.34901, "lon": 88.201},
+  {"id": 505, "category": "road_damage", "status": "assigned", "text": "Яма у западного выезда со двора.", "lat": 69.35016, "lon": 88.2195},
+  {"id": 506, "category": "waste", "status": "in_progress", "text": "Нужен вывоз отходов с площадки у магазина.", "lat": 69.3481, "lon": 88.2101},
+  {"id": 507, "category": "water", "status": "assigned", "text": "Течь у колодца за стадионом.", "lat": 69.354, "lon": 88.217},
+  {"id": 508, "category": "lighting", "status": "assigned", "text": "Фонарь не включается на парковке.", "lat": 69.353, "lon": 88.201},
+  {"id": 509, "category": "road_damage", "status": "in_progress", "text": "Выровнять плитку у библиотеки. У книжного киоска несколько плиток ушли под землю.", "lat": 69.351, "lon": 88.197}
+]
