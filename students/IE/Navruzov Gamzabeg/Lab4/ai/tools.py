@@ -15,14 +15,14 @@ def _dump(payload: dict) -> str:
 
 @tool
 def search_docmind_docs(query: str) -> str:
-    """Ищет информацию в документации и регламентах модуля DocMind:
+    """Ищет информацию ТОЛЬКО во внутренних регламентах модуля DocMind:
     режимы распознавания (ocr_llama, vision_llava), шаблоны, верификация,
     служба Watchdog, экспорт JSON в АС «Учёт визитов», шифрование AES-256 и безопасность.
-    Вызывай, когда ответ зависит от правил и архитектуры системы.
+    НЕ вызывай для общих вопросов по программированию или ИИ.
     """
     text = query.strip()
     if not text:
-        return _dump({"error": "Пустой поисковый запрос"})
+        return _dump({"error": "Пустой поисковый запрос. Не повторяй вызов."})
     return _dump({"hits": search_docs(text, limit=3)})
 
 
@@ -33,9 +33,9 @@ def get_documents_from_db(
     operator: str = "",
 ) -> str:
     """Ищет карточки распознанных документов иностранных граждан в БД модуля DocMind.
-    Можно фильтровать по коду документа (например, DOC-203), ФИО, гражданству или номеру (query),
-    по статусу (pending_verification, verified, exported, incident) или по фамилии оператора.
-    Возвращает количество найденных записей и их подробные поля.
+    Фильтры: код документа (например, DOC-203), ФИО, гражданство или номер (query),
+    статус (pending_verification, verified, exported, incident) или фамилия оператора (operator).
+    НЕ вызывай для общих вопросов, не связанных с базой документов.
     """
     q = query.strip().lower()
     st = status.strip().lower()
@@ -92,17 +92,32 @@ def validate_document_for_export(
     status: str,
     check_date: str = "",
 ) -> str:
-    """Проверяет готовность распознанного документа к экспорту в АС «Учёт визитов» (1С:Предприятие):
-    рассчитывает остаток срока действия документа, проверяет просрочку, корректность дат
-    и наличие обязательного статуса верификации (verified).
-    Даты передаются в формате YYYY-MM-DD. Если check_date пустой, используется текущая дата.
+    """Проверяет готовность конкретного документа к экспорту в АС «Учёт визитов»:
+    считает остаток срока действия, проверяет просрочку и статус verified.
+    Вызывай ТОЛЬКО при наличии реальных дат issue_date и expiry_date в формате YYYY-MM-DD.
     """
+    if not issue_date.strip() or not expiry_date.strip():
+        return _dump(
+            {
+                "error": (
+                    "Не переданы даты документа. Не вызывай этот инструмент повторно — "
+                    "если документ не найден или вопрос общий, сразу ответь пользователю."
+                )
+            }
+        )
+
     try:
         issued = date.fromisoformat(issue_date.strip())
         expires = date.fromisoformat(expiry_date.strip())
         today = date.fromisoformat(check_date.strip()) if check_date.strip() else date.today()
     except ValueError:
-        return _dump({"error": "Неверный формат даты. Используй YYYY-MM-DD"})
+        return _dump(
+            {
+                "error": (
+                    "Неверный формат даты (нужен YYYY-MM-DD). Не повторяй вызов с теми же данными."
+                )
+            }
+        )
 
     issues: list[str] = []
     warnings: list[str] = []

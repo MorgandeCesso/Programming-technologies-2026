@@ -1,18 +1,22 @@
+import asyncio
 from contextlib import asynccontextmanager
 
+import httpx
+import openai
 from fastapi import FastAPI, HTTPException
 from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field
 
 from ai.graph import extract_final_text, extract_used_tools, get_agent
 from db.session import init_db
-from vector_db.store import close_vector_store, index_documents
+from vector_db.store import COLLECTION_NAME, close_vector_store, index_documents
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
-    index_documents()
+    count = await asyncio.to_thread(index_documents)
+    print(f"В коллекции {COLLECTION_NAME} точек: {count}", flush=True)
     yield
     close_vector_store()
 
@@ -44,12 +48,22 @@ async def chat(request: ChatRequest):
     try:
         result = await get_agent().ainvoke(
             {"messages": [{"role": "user", "content": request.message}]},
-            config={"recursion_limit": 15},
+            config={"recursion_limit": 25},
         )
     except GraphRecursionError as exc:
         raise HTTPException(
             status_code=502,
             detail="Агент превысил лимит шагов (зациклился на вызовах инструментов).",
+        ) from exc
+    except (openai.APITimeoutError, httpx.TimeoutException) as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="Превышено время ожидания ответа от модели.",
+        ) from exc
+    except (openai.APIConnectionError, httpx.ConnectError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Сервер модели недоступен.",
         ) from exc
     except Exception as exc:
         raise HTTPException(
