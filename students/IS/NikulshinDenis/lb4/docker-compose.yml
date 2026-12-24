@@ -1,0 +1,23 @@
+name: lb4
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: lb4-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: battery_assistant
+      POSTGRES_USER: agent_user
+      POSTGRES_PASSWORD: agent_password
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent_user -d battery_assistant"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
